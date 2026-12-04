@@ -225,24 +225,27 @@ class FrameReader(object):
         return out
 
 
-def build_frame(cmd, direction, duty, rpm=0.0):
+def build_frame(cmd, direction, duty, rpm=0.0, manual=False):
     """Six-byte frame.
 
         b0 : 0xA5 sync
-        b1 : enable     1 = run, 0 = stop
-        b2 : direction  0 = forward, 1 = reverse
-        b3 : duty       percent, 0..100  (manual / open-loop)
-        b4 : rpm ref    round(rpm * 2), so 0..127.5 rpm in 0.5 rpm steps
-        b5 : checksum   b0 ^ b1 ^ b2 ^ b3 ^ b4
+        b1 : flags     bit0: 1 = run, 0 = stop
+                       bit1: 1 = manual duty, 0 = closed-loop speed
+        b2 : direction 0 = forward, 1 = reverse
+        b3 : duty      percent, 0..100  (used when bit1 = 1)
+        b4 : rpm ref   round(rpm * 2), so 0..127.5 rpm in 0.5 rpm steps
+        b5 : checksum  b0 ^ b1 ^ b2 ^ b3 ^ b4
 
-    Duty and the rpm reference are independent values: the manual duty is for
-    open-loop tests, the rpm reference is what the speed controller follows.
+    Run/Stop is the enable. The Manual checkbox decides whether the duty slider
+    or the speed controller drives the motor.
     """
     run = 1 if cmd else 0
+    man = 2 if manual else 0
+    flags = run | man
     dirn = 1 if direction else 0
     duty = max(0, min(100, int(duty)))
     rpmc = max(0, min(255, int(round(float(rpm) * 2.0))))
-    head = bytes([SYNC, run, dirn, duty, rpmc])
+    head = bytes([SYNC, flags, dirn, duty, rpmc])
     chk = 0
     for b in head:
         chk ^= b
@@ -474,6 +477,12 @@ class Monitor(QtWidgets.QMainWindow):
         self.btn_stop.clicked.connect(self.cmd_stop)
         cmdbar.addWidget(self.btn_stop)
 
+        self.chk_manual = QtWidgets.QCheckBox("Manual")
+        self.chk_manual.setToolTip("checked: duty slider drives the PWM; "
+                                   "unchecked: speed PI drives the PWM")
+        self.chk_manual.stateChanged.connect(self.cmd_changed)
+        cmdbar.addWidget(self.chk_manual)
+
         self.combo_dir = QtWidgets.QComboBox()
         self.combo_dir.addItem("Forward", 0)
         self.combo_dir.addItem("Reverse", 1)
@@ -549,18 +558,20 @@ class Monitor(QtWidgets.QMainWindow):
         try:
             self.ser.write(build_frame(cmd, int(self.combo_dir.currentData()),
                                        int(self.slider.value()),
-                                       float(self.spin_rpm.value())))
+                                       float(self.spin_rpm.value()),
+                                       bool(self.chk_manual.isChecked())))
         except Exception:
             self.lbl_link.setText("cmd: port error")
 
     def _status(self):
+        mode = "MANUAL" if self.chk_manual.isChecked() else "PI"
         if self.cmd_running:
             way = "rev" if int(self.combo_dir.currentData()) else "fwd"
-            self.lbl_link.setText("cmd: RUN {} % {} | ref {} rpm".format(
-                self.slider.value(), way, self.spin_rpm.value()))
+            self.lbl_link.setText("{} RUN {} % {} | ref {} rpm".format(
+                mode, self.slider.value(), way, self.spin_rpm.value()))
         else:
-            self.lbl_link.setText("cmd: STOP | duty {} % ref {} rpm".format(
-                self.slider.value(), self.spin_rpm.value()))
+            self.lbl_link.setText("{} STOP | duty {} % ref {} rpm".format(
+                mode, self.slider.value(), self.spin_rpm.value()))
 
     def rpm_changed(self, rpm):
         # the rpm reference is completely independent of the manual duty

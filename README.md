@@ -18,6 +18,17 @@ machine and the same test profiles**:
 Everything needed for a fair comparison is already in place: identical command/telemetry
 protocol, 10 ms control loop, 100 Hz logging, and an error channel streamed to the plotter.
 
+## Documentation
+
+| Document | Content |
+|---|---|
+| [docs/VERSION_1.md](docs/VERSION_1.md) | release v1.0 — what works, protocols, control parameters, results, limitations |
+| [docs/PLOTTER_MANUAL.md](docs/PLOTTER_MANUAL.md) | how to start the plotter, every control explained, troubleshooting |
+| [docs/wiring_v1.png](docs/wiring_v1.png) | wiring diagram for v1 |
+| [docs/wiring_speed_setup.png](docs/wiring_speed_setup.png) | earlier wiring sheet |
+| [docs/motor_control_manual.pdf](docs/motor_control_manual.pdf) | project manual |
+| [docs/signal_and_pin_plan.pdf](docs/signal_and_pin_plan.pdf) | signal and pin plan |
+
 ---
 
 ## 1. System overview
