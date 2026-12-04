@@ -22,10 +22,10 @@ protocol, 10 ms control loop, 100 Hz logging, and an error channel streamed to t
 
 | Document | Content |
 |---|---|
-| [docs/VERSION_1.md](docs/VERSION_1.md) | release v1.0 — what works, protocols, control parameters, results, limitations |
-| [docs/PLOTTER_MANUAL.md](docs/PLOTTER_MANUAL.md) | how to start the plotter, every control explained, troubleshooting |
+| [docs/VERSION_1.pdf](docs/VERSION_1.pdf) / [.md](docs/VERSION_1.md) | release v1.0 — features, protocols, control parameters, results, limitations |
+| [docs/PLOTTER_MANUAL.pdf](docs/PLOTTER_MANUAL.pdf) / [.md](docs/PLOTTER_MANUAL.md) | how to start the plotter, every control explained, troubleshooting |
 | [docs/wiring_v1.png](docs/wiring_v1.png) | wiring diagram for v1 |
-| [docs/wiring_speed_setup.png](docs/wiring_speed_setup.png) | earlier wiring sheet |
+| [CHANGELOG.md](CHANGELOG.md) | version history and versioning policy |
 | [docs/motor_control_manual.pdf](docs/motor_control_manual.pdf) | project manual |
 | [docs/signal_and_pin_plan.pdf](docs/signal_and_pin_plan.pdf) | signal and pin plan |
 
