@@ -1,9 +1,22 @@
-# JGA25-370 Motor Speed Control — dsPIC33CK64MC105
+# dsPIC33CK Motor Speed Control — a controller comparison bench
 
 Closed-loop speed control of a 12 V geared DC motor (JGA25-370, 30 rpm, 1:275) on a
 Microchip Curiosity Nano (EV88G73A), developed in MATLAB/Simulink with the MPLAB
 Device Blocks for Simulink blockset, with a Python live-plotter / command panel and an
 ESP32-C3 INA228 voltage/current bridge.
+
+The point of the project is not one controller but **several, measured on the same
+machine and the same test profiles**:
+
+| Controller | Status |
+|---|---|
+| PI + dead-zone feedforward + reference ramp | implemented (baseline) |
+| Model-based feedforward / gain scheduling | planned |
+| Explicit MPC (short horizon) | planned |
+| Small neural-network controller | planned |
+
+Everything needed for a fair comparison is already in place: identical command/telemetry
+protocol, 10 ms control loop, 100 Hz logging, and an error channel streamed to the plotter.
 
 ---
 
@@ -96,12 +109,19 @@ The dsPIC validates the frame (sync + XOR) and holds the last valid values on er
 
 ## 4. Control
 
+The firmware is written so the controller is a replaceable block between the reference,
+the measured speed and the duty output — the baseline is:
+
 ```
 n_ref -> rate limiter (5 rpm/s) -> ( + ) -> PI -> ( + ) -> clamp 0.1…0.9 -> PWM
                                      ^                              ^
                                      |                              |
                               n_shaft_f (QEI)              feedforward 0.55 when n_ref > 0.5
 ```
+
+Alternative controllers (MPC, neural network, gain-scheduled PI) must consume the same
+`n_ref`, `n_shaft_f`, `err` signals and produce the same `0…0.9` duty command, so any of
+them can be dropped in and compared without touching the rest of the system.
 
 | Parameter | Value | File |
 |---|---|---|
