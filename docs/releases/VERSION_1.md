@@ -25,7 +25,7 @@ voltage-current bridge all verified on hardware.
 
 ## 2. Wiring
 
-See `docs/wiring_v1.png` for the diagram. Summary:
+See `docs/hardware/wiring_v1.png` for the diagram. Summary:
 
 ### dsPIC33CK64MC105 Curiosity Nano
 

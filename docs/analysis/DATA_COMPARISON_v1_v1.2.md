@@ -142,6 +142,6 @@ duty at once instead of waiting for the integral (see the top-right panel of the
 
 | Document | Content |
 |---|---|
-| `docs/DATA_ANALYSIS_1.pdf` | plant identification and v1.0 baseline analysis |
-| `docs/VERSION_1.pdf` | full v1.0 release notes, protocols and pin-out |
-| `docs/wiring_v1.png` | wiring diagram |
+| `docs/analysis/DATA_ANALYSIS_1.pdf` | plant identification and v1.0 baseline analysis |
+| `docs/releases/VERSION_1.pdf` | full v1.0 release notes, protocols and pin-out |
+| `docs/hardware/wiring_v1.png` | wiring diagram |
