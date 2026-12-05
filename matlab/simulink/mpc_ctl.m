@@ -59,7 +59,9 @@ if isempty(init)
 
     H   = 2 * (Su' * Su + R_MOVE * eye(NC));
     SuQ = Su';
-    alpha = 1 / max(eig(H));
+    % step size: 1 / Gershgorin upper bound of the largest eigenvalue
+    % (eig is not supported by code generation)
+    alpha = 1 / max(sum(abs(H), 2));
 
     Wp  = zeros(NC, 1);   % warm start
     w1  = 0.0;            % w[k-1]
