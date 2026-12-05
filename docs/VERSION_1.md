@@ -127,11 +127,11 @@ n_ref ──► rate limiter (5 rpm/s) ──►( + )──► PI ──►( + )
 
 | Parameter | Value | Where |
 |---|---|---|
-| Sample time `T_sample` | 0.01 s | `param.m` |
-| System base `T_Sys_Clk` | 0.001 s | `param.m` |
-| Proportional gain `Kp` | **0.04** duty/rpm | `param.m` |
-| Integral gain `Ki` | **0.20** duty/(rpm·s) | `param.m` |
-| Output limits `u_min` / `u_max` | 0.0 / 0.9 | `param.m` |
+| Sample time `T_sample` | 0.01 s | `matlab/simulink/param.m` |
+| System base `T_Sys_Clk` | 0.001 s | `matlab/simulink/param.m` |
+| Proportional gain `Kp` | **0.04** duty/rpm | `matlab/simulink/param.m` |
+| Integral gain `Ki` | **0.20** duty/(rpm·s) | `matlab/simulink/param.m` |
+| Output limits `u_min` / `u_max` | 0.0 / 0.9 | `matlab/simulink/param.m` |
 | PID anti-windup | back-calculation, Kb = 10 | PID block |
 | Feedforward | 0.55 when `n_ref > 0.5` | `FeedFwd` block |
 | Reference ramp | +5 rpm/s, −20 rpm/s | `RefRamp` block |
@@ -182,8 +182,8 @@ That dead zone is why the feedforward and the ramp exist.
 ## 7. Build and flash
 
 1. MATLAB R2018a + MPLAB Device Blocks for Simulink 3.63.20 + MPLAB X 6.35 + XC-DSC 3.31.
-2. Open `PWM_LED_Dimming.slx`, run `param.m` once.
-3. **Build** (Ctrl+B) → `PWM_LED_Dimming.X/PWM_LED_Dimming.hex`.
+2. Open `matlab/simulink/PWM_LED_Dimming.slx`, run `matlab/simulink/param.m` once.
+3. **Build** (Ctrl+B) -> `matlab/simulink/PWM_LED_Dimming.X/PWM_LED_Dimming.hex`.
 4. Flash with the MPLAB X IPE or *Make and Program Device*.
 
 ---
