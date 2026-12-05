@@ -260,3 +260,76 @@ model-based feedforward was the valuable idea, not the optimizer on top of it.
 If the project continues, the next useful experiment is not more MPC tuning — it is measuring
 whether the MPC respects a current limit that the PI cannot, which is the one place it can
 genuinely win.
+
+---
+
+## 11. The current-constraint experiment (v2.3)
+
+### 11.1 Current model
+
+From the measured steady-state data:
+
+```
+i ≈ (duty·V_BUS − V_DROP − K_e·ω) / R_WIND
+R_WIND ≈ 90 Ω   (winding + L298N equivalent)
+V_DROP ≈ 1.5 V  (L298N forward drop)
+K_e negligible at these shaft speeds
+```
+
+Check against the open-loop runs:
+
+| duty | measured current | model |
+|---|---|---|
+| 0.60 | 0.062 A | 0.063 A |
+| 0.70 | 0.080 A | 0.076 A |
+| 0.80 | 0.091 A | 0.090 A |
+| 0.90 | 0.098 A | 0.103 A |
+
+### 11.2 Constraint inside the QP
+
+The current limit becomes a duty cap that the QP box constraint enforces:
+
+```
+duty ≤ (I_MAX · R_WIND + V_DROP) / V_BUS
+```
+
+With `I_MAX = 0.085 A` → **duty ≤ 0.763**. Because the cap is inside the box, the optimizer plans
+its whole approach knowing it can never exceed it — no external limiter, no wind-up, no
+post-hoc clipping.
+
+### 11.3 Expected behaviour (model simulation)
+
+| | PI (unconstrained) | MPC (current-limited) |
+|---|---|---|
+| Peak current | **0.093 A** | **0.085 A** (exactly at the limit) |
+| Max duty | 0.821 | 0.763 (capped) |
+| 20 rpm reached? | **yes**, 20.00 rpm | no, **18.26 rpm** |
+
+![current constraint](mpc_current_test.png)
+
+The lower panel is the whole point: the PI's current crosses the dashed limit on the 15 → 20 rpm
+step; the MPC's never does.
+
+### 11.4 The honest reading of the trade-off
+
+The MPC **keeps the constraint at the cost of the setpoint**. That is correct behaviour — a hard
+constraint outranks a setpoint — but it is not a free win:
+
+- The limit was set at 0.085 A, while 20 rpm needs 0.088 A. The MPC therefore sits at 18.3 rpm.
+- A **PI plus a separate current limiter** would also respect the limit, and would recover the
+  setpoint afterwards if the limit allows it.
+
+So the fair statement for the document is:
+
+> The MPC enforces the current constraint **by construction** — one place to define it, and the
+> optimizer handles the consequences. A PI needs an external limiter with its own anti-windup
+> logic, and the interaction between the limiter and the integrator becomes a new tuning problem.
+
+That is a real advantage, but it is an engineering-quality advantage, not a performance one.
+
+### 11.5 Bench run for v2.3
+
+1. Flash the 21:13 hex (`I_MAX = 0.085 A`).
+2. Record **Closed** × 3 (MPC, current-limited).
+3. Compare with `v1.2_modelff` (PI): the PI's `i_motor_meas` peaks around 0.12 A, the MPC should
+   stay near 0.085 A, and the 20 rpm step should settle low.
