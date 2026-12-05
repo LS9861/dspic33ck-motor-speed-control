@@ -5,6 +5,9 @@
 Ts_base = 0.001;   % fixed step size
 T_sample = 0.01;   % sampel time
 SysClk_s_P = 0.1;  % pulse for clock
+%% Switching freq
+fsw = 20e3; % switching freq
+T_fsw = 1/fsw;
 
 %% PI gains  (plant: 25 rpm per unit duty, ~0.2 s time constant)
 Ts    = 0.01;   % s, same as the speed measurement
