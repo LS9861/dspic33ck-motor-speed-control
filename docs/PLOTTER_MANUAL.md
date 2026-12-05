@@ -45,11 +45,38 @@ Motor  [Run] [Stop] [✓ Manual] [Forward ▾]  ===slider===  40 %  ref [10.0 rp
 | **Forward / Reverse** | direction (flag bit 2) |
 | **Slider** | manual duty 0…100 % — used only in Manual mode |
 | **ref … rpm** | speed reference 0…30.0 rpm in 0.5 rpm steps — used only in PI mode. Applies on **Enter** (or with the arrows) |
+| **Profile ▾ + Profile** | runs a scripted step sequence and records it automatically (see §3.1) |
 | **typed box** | `d 40` duty, `n 12.5` rpm reference, `f` / `r` forward / reverse, `s` stop |
 | **status** | `PI RUN 40 % fwd | ref 10.0 rpm` |
 
 The frame is sent 20 times per second continuously, so Run/Stop and any change take
 effect within 50 ms.
+
+### 3.1 Scripted step profiles (data collection)
+
+Select the profile in the dropdown, then press **Profile**:
+
+| Profile | Sequence (seconds per step) |
+|---|---|
+| **Closed loop** | 0 → 2 s → 5 rpm 5 s → 10 rpm 5 s → 15 rpm 5 s → 20 rpm 5 s → 0 |
+| **Open loop** | 0 → 2 s → 60 % 5 s → 70 % 5 s → 80 % 5 s → 90 % 5 s → 0 |
+
+- Recording starts automatically and stops at the end; the CSV lands in `python/data/`.
+- The button turns into **Abort** while running; pressing it stops the motor and closes the file.
+- The mode (Manual / PI) is set by the profile itself, so you don't touch the checkboxes.
+
+Each CSV row carries two extra columns so the analysis knows exactly where each step is:
+
+```
+t_s, segment, target, n_ref, n_shaft_f, u_sat, duty_cmd,
+i_motor_meas, v_bus_meas, e_n, cnt_frame, err
+```
+
+| Column | Meaning |
+|---|---|
+| `t_s` | seconds since the recording started |
+| `segment` | index of the step (0…5) |
+| `target` | commanded value for that segment (rpm or %) |
 
 ### Typical sessions
 

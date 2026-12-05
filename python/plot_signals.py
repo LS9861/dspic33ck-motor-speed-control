@@ -477,6 +477,15 @@ class Monitor(QtWidgets.QMainWindow):
         self.btn_stop.clicked.connect(self.cmd_stop)
         cmdbar.addWidget(self.btn_stop)
 
+        self.combo_prof = QtWidgets.QComboBox()
+        self.combo_prof.addItem("Closed loop", 0)
+        self.combo_prof.addItem("Open loop", 1)
+        cmdbar.addWidget(self.combo_prof)
+
+        self.btn_prof = QtWidgets.QPushButton("Profile")
+        self.btn_prof.clicked.connect(self.profile_toggle)
+        cmdbar.addWidget(self.btn_prof)
+
         self.chk_manual = QtWidgets.QCheckBox("Manual")
         self.chk_manual.setToolTip("checked: duty slider drives the PWM; "
                                    "unchecked: speed PI drives the PWM")
@@ -544,6 +553,16 @@ class Monitor(QtWidgets.QMainWindow):
         self.timer.start(REFRESH_MS)
 
         self.cmd_running = False
+        self.prof_active = False
+        self.prof_kind = 0
+        self.prof_idx = 0
+        self.prof_t0 = 0.0
+        self.prof_table = []
+        self.prof_seg = 0
+        self.prof_target = 0.0
+        self.prof_timer = QtCore.QTimer()
+        self.prof_timer.timeout.connect(self.profile_tick)
+        self.prof_timer.start(100)
         self.cmd_timer = QtCore.QTimer()
         self.cmd_timer.timeout.connect(self.send_frame)
         self.cmd_timer.start(50)
@@ -562,6 +581,74 @@ class Monitor(QtWidgets.QMainWindow):
                                        bool(self.chk_manual.isChecked())))
         except Exception:
             self.lbl_link.setText("cmd: port error")
+
+    # ------------------------------------------------------------------ #
+    #  scripted step profiles for data collection
+    # ------------------------------------------------------------------ #
+    PROFILES = {
+        0: [(2.0, 0.0), (5.0, 5.0), (5.0, 10.0), (5.0, 15.0), (5.0, 20.0), (2.0, 0.0)],
+        1: [(2.0, 0.0), (5.0, 60.0), (5.0, 70.0), (5.0, 80.0), (5.0, 90.0), (2.0, 0.0)],
+    }
+
+    def profile_toggle(self, *_):
+        if self.prof_active:
+            self.profile_finish(aborted=True)
+        else:
+            self.profile_start()
+
+    def profile_start(self):
+        self.prof_kind = int(self.combo_prof.currentData())
+        self.prof_table = list(self.PROFILES[self.prof_kind])
+        self.chk_manual.setChecked(self.prof_kind == 1)
+        self.cmd_running = True
+        self.prof_idx = 0
+        self.prof_seg = 0
+        self.prof_t0 = time.time()
+        self.prof_active = True
+        self.btn_prof.setText("Abort")
+        if not self.btn_rec.isChecked():
+            self.btn_rec.setChecked(True)
+            self.toggle_record()
+        self._profile_apply()
+        print("profile started: {} mode, {} segments".format(
+            "OPEN" if self.prof_kind == 1 else "CLOSED", len(self.prof_table)))
+
+    def _profile_apply(self):
+        _dur, val = self.prof_table[self.prof_idx]
+        self.prof_target = float(val)
+        if self.prof_kind == 1:
+            self.slider.setValue(int(val))
+        else:
+            self.spin_rpm.setValue(float(val))
+        self.cmd_changed()
+
+    def profile_tick(self):
+        if not self.prof_active:
+            return
+        elapsed = time.time() - self.prof_t0
+        limit = sum(seg[0] for seg in self.prof_table[:self.prof_idx + 1])
+        if elapsed >= limit:
+            self.prof_idx += 1
+            if self.prof_idx >= len(self.prof_table):
+                self.profile_finish()
+                return
+            self.prof_seg = self.prof_idx
+            self._profile_apply()
+
+    def profile_finish(self, aborted=False):
+        self.prof_active = False
+        self.btn_prof.setText("Profile")
+        self.prof_target = 0.0
+        self.cmd_running = False
+        if self.prof_kind == 1:
+            self.slider.setValue(0)
+        else:
+            self.spin_rpm.setValue(0.0)
+        self.send_frame()
+        if self.btn_rec.isChecked():
+            self.btn_rec.setChecked(False)
+            self.toggle_record()
+        print("profile finished" + (" (aborted)" if aborted else ""))
 
     def _status(self):
         mode = "MANUAL" if self.chk_manual.isChecked() else "PI"
@@ -729,7 +816,9 @@ class Monitor(QtWidgets.QMainWindow):
                 self.last_frame_time = now
                 if self.rec_writer is not None:
                     self.rec_writer.writerow(
-                        ["{:.4f}".format(now - self.t_start)] +
+                        ["{:.4f}".format(now - self.t_start),
+                         self.prof_seg,
+                         "{:.2f}".format(self.prof_target)] +
                         ["{:.4f}".format(v) for v in vals])
                     self.rec_rows += 1
 
@@ -765,12 +854,16 @@ class Monitor(QtWidgets.QMainWindow):
         if self.btn_rec.isChecked():
             if not os.path.isdir(DATA_DIR):
                 os.makedirs(DATA_DIR)
-            self.rec_path = os.path.join(
-                DATA_DIR,
-                "rec_{}.csv".format(datetime.datetime.now().strftime("%Y%m%d_%H%M%S")))
+            base = "rec_{}".format(
+                datetime.datetime.now().strftime("%Y%m%d_%H%M%S"))
+            self.rec_path = os.path.join(DATA_DIR, base + ".csv")
+            _k = 1
+            while os.path.exists(self.rec_path):
+                self.rec_path = os.path.join(DATA_DIR, "{}_{}.csv".format(base, _k))
+                _k += 1
             self.rec_file = open(self.rec_path, "w", newline="")
             self.rec_writer = csv.writer(self.rec_file)
-            self.rec_writer.writerow(["t_s"] + [ch[0] for ch in self.channels])
+            self.rec_writer.writerow(["t_s", "segment", "target"] + [ch[0] for ch in self.channels])
             self.rec_rows = 0
             self.t_start = time.time()
             self.btn_rec.setText("Stop REC")
