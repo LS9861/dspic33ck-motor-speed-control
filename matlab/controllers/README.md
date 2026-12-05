@@ -4,7 +4,7 @@ Experimental controller implementations live here, one folder per controller.
 
 ```
 controllers/
-├── pi/               baseline PI + feedforward (currently embedded in matlab/simulink/PWM_LED_Dimming.slx)
+├── pi/               baseline PI + feedforward (currently embedded in matlab/simulink/ctrl_12Vmotor_PI.slx (or ctrl_12Vmotor_MPC.slx))
 ├── mpc/              explicit MPC (planned, v2.x)
 └── nn/               small neural-network controller (planned, v2.x)
 ```

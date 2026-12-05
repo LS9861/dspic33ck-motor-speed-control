@@ -187,7 +187,7 @@ Validated offline against the same 15 % plant mismatch:
 The clamp keeps the trim's authority to ±3 rpm of equivalent duty — enough to absorb the
 low-speed model error, not enough to destabilise the loop.
 
-`PWM_LED_Dimming.hex`, 72 559 bytes, built 20:52.
+`ctrl_12Vmotor_PI.hex`, 72 559 bytes, built 20:52.
 
 ### 8.1 What is still missing
 

@@ -1,7 +1,7 @@
 # Release v1.0 — working PI speed control with voltage/current telemetry
 
 Date: 2026-12-04
-Firmware: `PWM_LED_Dimming.hex` built 23:17
+Firmware: `ctrl_12Vmotor_PI.hex` built 23:17
 Status: motor speed control, command link, telemetry and the ESP32-C3/INA228
 voltage-current bridge all verified on hardware.
 
@@ -182,8 +182,8 @@ That dead zone is why the feedforward and the ramp exist.
 ## 7. Build and flash
 
 1. MATLAB R2018a + MPLAB Device Blocks for Simulink 3.63.20 + MPLAB X 6.35 + XC-DSC 3.31.
-2. Open `matlab/simulink/PWM_LED_Dimming.slx`, run `matlab/simulink/param.m` once.
-3. **Build** (Ctrl+B) -> `matlab/simulink/PWM_LED_Dimming.X/PWM_LED_Dimming.hex`.
+2. Open `matlab/simulink/ctrl_12Vmotor_PI.slx (or ctrl_12Vmotor_MPC.slx)`, run `matlab/simulink/param.m` once.
+3. **Build** (Ctrl+B) -> `matlab/simulink/ctrl_12Vmotor_PI.X/ctrl_12Vmotor_PI.hex`.
 4. Flash with the MPLAB X IPE or *Make and Program Device*.
 
 ---

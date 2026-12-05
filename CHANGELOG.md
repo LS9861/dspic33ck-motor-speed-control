@@ -21,6 +21,44 @@ Every release gets:
 
 ---
 
+## [v1.3] — 2026-12-05
+
+**Controller verdict: the PI stays.** The MPC was implemented, tuned through five variants and
+measured on the same profiles; the PI won 3 of 4 performance metrics and is far simpler.
+
+### Added
+- **Plant identification** from measured step data: first-order + dead zone + delay, fit 96.9 %
+  (`docs/analysis/MODEL_AND_MPC_v2.pdf`).
+- **MPC controller** (`matlab/simulink/mpc_ctl.m`): condensed QP, projected-gradient solver
+  (codegen-safe), offset-free integral trim, optional current constraint, rate limits.
+- **Two models**: `ctrl_12Vmotor_PI.slx` (production) and `ctrl_12Vmotor_MPC.slx` (research),
+  replacing the old `PWM_LED_Dimming.slx`.
+- **Data analysis documents**: v1.0 baseline, v1.0→v1.2 comparison, model + MPC design,
+  PI vs MPC (five rounds, 13 pages).
+- **MPC explainer** for future reference (`docs/guides/MPC_EXPLAINED.pdf`).
+- Scripted test profiles in the plotter (Closed loop / Open loop / Open low) with automatic
+  recording and `segment` / `target` columns in the CSV.
+- Command rate raised to 50 Hz (`--cmd-rate`, max 90 Hz) with a `tx` counter.
+
+### Changed
+- Feedforward is now model-based (lookup from the measured plant) instead of the constant 0.55.
+- PID external reset on stop/manual — no integrator carry-over between runs.
+- Documentation reorganised into `docs/releases|analysis|guides|hardware`.
+
+### Measured outcome
+| | PI v1.2 | Best MPC |
+|---|---|---|
+| Overshoot 0→5 rpm | **2.0 %** | 7.3 % |
+| Settling | **0.74 s** | 1.0 s |
+| RMS | **6.26 rpm** | 6.58 rpm |
+| Steady error | 0.063 rpm | **0.048 rpm** |
+
+### Known issues
+- `e_n` and `err` telemetry channels are stuck at 1.0 (remapped during the safety edits).
+- No command timeout, no over-current protection (deferred: R&D phase).
+
+---
+
 ## [v1.0] — 2026-12-04
 
 First working release.

@@ -10,13 +10,39 @@ machine and the same test profiles**:
 
 | Controller | Status |
 |---|---|
-| PI + dead-zone feedforward + reference ramp | implemented (baseline) |
-| Model-based feedforward / gain scheduling | planned |
-| Explicit MPC (short horizon) | planned |
-| Small neural-network controller | planned |
+| PI + dead-zone feedforward + reference ramp | **implemented — reference controller** |
+| Model-based feedforward (from measured plant) | **implemented** (v1.2) |
+| Explicit MPC (condensed QP, current constraint) | **implemented and measured** (v2.0–v2.4) |
+| Small neural-network controller | not started |
 
 Everything needed for a fair comparison is already in place: identical command/telemetry
 protocol, 10 ms control loop, 100 Hz logging, and an error channel streamed to the plotter.
+
+## Result: the PI wins
+
+Five MPC variants were built, tuned and measured against the PI on the same profiles:
+
+| | PI v1.2 | Best MPC (v2.2) |
+|---|---|---|
+| Overshoot, 0 → 5 rpm | **2.0 %** | 7.3 % |
+| Settling time | **0.74 s** | 1.0 s |
+| RMS tracking | **6.26 rpm** | 6.58 rpm |
+| Steady-state error | 0.063 rpm | **0.048 rpm** |
+| Tuning effort / transparency | **4 parameters** | QP + matrices + trim |
+
+**Why:** the PI carries a model-based feedforward *and* an integrator. Every MPC needed the
+integrator added back (the "trim") to remove steady-state offset, and a better-fitting model
+made the closed-loop response *worse* — fit quality and control quality are different objectives.
+
+**Honest scope:** this is a single-input speed loop on one geared motor. MPC keeps a genuine
+advantage for hard constraints (current, voltage), multi-variable objectives and predictable
+disturbances — see the current-constraint experiment in the comparison document, where the MPC
+held the limit but could not capture the inrush.
+
+Full evidence: [`docs/analysis/DATA_COMPARISON_PI_vs_MPC.pdf`](docs/analysis/DATA_COMPARISON_PI_vs_MPC.pdf)
+(13 pages, five rounds) and the tutorial
+[`docs/guides/MPC_EXPLAINED.pdf`](docs/guides/MPC_EXPLAINED.pdf) (what MPC is, every parameter,
+and how to decide whether it is worth it).
 
 ## Documentation
 
@@ -155,9 +181,11 @@ feedforward term is required; a plain PI winds up during standstill and overshoo
 .
 ├── matlab/
 │   ├── simulink/
-│   │   ├── PWM_LED_Dimming.slx    Simulink model (code generation + control)
-│   │   ├── param.m                controller / timing parameters
-│   │   └── ina228.c / ina228.h    polled I2C driver (compiled, currently unused)
+│   │   ├── ctrl_12Vmotor_PI.slx    PI controller model (production)
+│   │   ├── ctrl_12Vmotor_MPC.slx   MPC controller model (research)
+│   │   ├── mpc_ctl.m               the MPC: matrices, QP solver, trim, constraints
+│   │   ├── param.m                 controller / timing parameters
+│   │   └── ina228.c / ina228.h     polled I2C driver (compiled, currently unused)
 │   └── controllers/               one folder per controller variant (pi, mpc, nn …)
 ├── python/
 │   ├── plot_signals.py            live plotter, command panel, CSV logging
@@ -189,11 +217,11 @@ Requirements:
 - XC-DSC 3.31
 
 Steps:
-1. Open `matlab/simulink/PWM_LED_Dimming.slx`.
+1. Open `matlab/simulink/ctrl_12Vmotor_PI.slx` (or `ctrl_12Vmotor_MPC.slx`).
 2. Run `matlab/simulink/param.m` once so `T_Sys_Clk`, `T_sample`, `Kp`, `Ki`, `u_min`, `u_max`
    exist in the base workspace.
-3. Press **Build** (Ctrl+B). The blockset generates the project in
-   `matlab/simulink/PWM_LED_Dimming.X/` and produces `PWM_LED_Dimming.hex`.
+3. Press **Build** (Ctrl+B). The blockset generates a project folder next to the model
+   (`ctrl_12Vmotor_PI.X/`) and produces `ctrl_12Vmotor_PI.hex`.
 4. Flash with the MPLAB X IPE or *Make and Program Device*.
 
 ### 6.2 Python tools
