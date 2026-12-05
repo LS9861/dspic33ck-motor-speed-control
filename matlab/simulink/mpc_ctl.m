@@ -1,34 +1,34 @@
 function u = mpc_ctl(n_meas, n_ref, u_prev)
 %#codegen
-% Condensed-QP MPC for the JGA25-370 speed loop.
+% Condensed-QP MPC for the JGA25-370 speed loop, with an integral trim
+% (offset-free MPC) - v2.1.
 %
 %   n_meas : measured shaft speed [rpm]
 %   n_ref  : speed reference [rpm]
 %   u_prev : previously applied duty (0..1) - used for the rate limit
 %   u      : duty command [0..1]
 %
-% Plant model (Ts = 10 ms):
-%   x1[k+1] = a*x1[k] + b*w[k-2],   w = u - u0
-%   augmented state xs = [x1; w[k-1]; w[k-2]]
-%
-% Matrices are built once (persistent) from a, b, Np, Nc - no data files
-% needed on the target.
+% The MPC handles the transient using the model; the integral trim removes
+% the steady-state offset caused by model mismatch (dead zone / gain change
+% with speed), which the pure MPC of v2.0 could not do.
 
 % ---------------- parameters ----------------
 A_PLANT = 0.97085;
 B_PLANT = 1.73126;
 U0      = 0.455;      % dead zone
 WMAX    = 0.445;      % u_max - u0
-DUMAX   = 0.04;       % duty rate limit per sample
-NP      = 25;         % prediction horizon
-NC      = 5;          % control horizon
-R_MOVE  = 0.3;        % move weight
-NITER   = 40;         % solver iterations (fixed -> deterministic)
+DUMAX   = 0.08;       % duty rate limit per sample (was 0.04 - too slow)
+NP      = 25;
+NC      = 5;
+R_MOVE  = 0.05;       % move weight (was 0.3 - too sluggish)
+NITER   = 40;
 
-persistent Phi Su H SuQ alpha Wp w1 w2 init
+KI_TRIM = 0.10;       % integral trim gain [duty/(rpm*s)]
+TRIM_MAX = 0.15;      % anti-windup on the trim
+TS      = 0.01;
+
+persistent Phi Su H SuQ alpha Wp w1 w2 ierr init
 if isempty(init)
-    % ---- impulse response of the augmented model ----
-    % A = [a 0 b; 0 0 0; 0 1 0], B = [0;1;0], C = [1 0 0]
     Amat = [A_PLANT 0 B_PLANT; 0 0 0; 0 1 0];
     Bmat = [0; 1; 0];
     Cmat = [1 0 0];
@@ -40,7 +40,6 @@ if isempty(init)
         Ak = Ak * Amat;
     end
 
-    % ---- free response: y_free = Phi * xs ----
     Phi = zeros(NP, 3);
     Ak = eye(3);
     for i = 1:NP
@@ -48,7 +47,6 @@ if isempty(init)
         Phi(i, :) = Cmat * Ak;
     end
 
-    % ---- forced response, absolute moves held after NC ----
     Su = zeros(NP, NC);
     for i = 1:NP
         for m = 0:(i-1)
@@ -59,25 +57,22 @@ if isempty(init)
 
     H   = 2 * (Su' * Su + R_MOVE * eye(NC));
     SuQ = Su';
-    % step size: 1 / Gershgorin upper bound of the largest eigenvalue
-    % (eig is not supported by code generation)
+    % step size: 1 / Gershgorin bound (eig is not codegen-supported)
     alpha = 1 / max(sum(abs(H), 2));
 
-    Wp  = zeros(NC, 1);   % warm start
-    w1  = 0.0;            % w[k-1]
-    w2  = 0.0;            % w[k-2]
+    Wp   = zeros(NC, 1);
+    w1   = 0.0;
+    w2   = 0.0;
+    ierr = 0.0;
     init = true;
 end
 
-% ---------------- state ----------------
+% ---------------- state and QP ----------------
 xs = [n_meas; w1; w2];
-
-% ---------------- linear term ----------------
 rvec  = n_ref * ones(NP, 1);
 yfree = Phi * xs;
 f     = 2 * SuQ * (yfree - rvec);
 
-% ---------------- projected gradient ----------------
 Wk = Wp;
 for it = 1:NITER
     g  = H * Wk + f;
@@ -85,15 +80,27 @@ for it = 1:NITER
     Wk = min(WMAX, max(0.0, Wk));
 end
 
-% ---------------- rate limit and output ----------------
-w_prev = max(0.0, min(WMAX, u_prev - U0));
 wb = Wk(1);
-wb = min(w_prev + DUMAX, max(w_prev - DUMAX, wb));
 wb = min(WMAX, max(0.0, wb));
-u  = wb + U0;
+
+% ---------------- integral trim (offset-free) ----------------
+if n_ref < 0.5 && n_meas < 0.5
+    ierr = 0.0;                       % stopped: no wind-up
+else
+    ierr = ierr + KI_TRIM * (n_ref - n_meas) * TS;
+    ierr = min(TRIM_MAX, max(-TRIM_MAX, ierr));
+end
+
+% ---------------- combine, rate limit, clamp ----------------
+u_cmd = wb + U0 + ierr;
+u_cmd = min(0.9, max(0.0, u_cmd));
+u_cmd = min(u_prev + DUMAX, max(u_prev - DUMAX, u_cmd));
+u     = u_cmd;
 
 % ---------------- bookkeeping ----------------
+w_applied = max(0.0, u - U0 - ierr);   % the part the MPC sees
+w_applied = min(WMAX, w_applied);
 Wp = [Wk(2:NC); Wk(NC)];
 w2 = w1;
-w1 = wb;
+w1 = w_applied;
 end

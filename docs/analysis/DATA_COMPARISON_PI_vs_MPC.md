@@ -79,3 +79,67 @@ In the MPC recordings the `e_n` and `err` channels are constant **1.0**. Those c
 carry the enable flag instead of the ramped reference and the speed error (the mapping was
 changed during the safety-work edits). The speed and duty channels are still correct, which is
 why this comparison is valid, but the two channels should be restored before the next data run.
+
+---
+
+## 6. v2.1 — the fixes, implemented
+
+### 6.1 Offset-free MPC (integral trim)
+
+The pure MPC of v2.0 had no way to correct a model error. v2.1 adds an integral trim on top of
+the MPC output:
+
+```matlab
+e    = n_ref - n_meas;
+ierr = ierr + KI_TRIM * e * Ts;          % KI_TRIM = 0.10
+ierr = min(TRIM_MAX, max(-TRIM_MAX, ierr));   % ±0.15 anti-windup
+if n_ref < 0.5 && n_meas < 0.5
+    ierr = 0;                            % stopped: no wind-up
+end
+u = u_mpc + ierr;
+```
+
+The MPC still shapes the transient; the trim removes whatever the model gets wrong. Since the
+model is only used over a 0.25 s horizon, this is the standard industrial arrangement.
+
+### 6.2 Retuned weights
+
+| Parameter | v2.0 | v2.1 |
+|---|---|---|
+| Move weight `R` | 0.30 | **0.05** |
+| Duty rate limit | ±0.04 | **±0.08** |
+| Integral trim gain | — | 0.10 |
+
+### 6.3 Validation against a deliberate plant mismatch
+
+Simulated with the real plant **15 % weaker than the model** — the same kind of error that
+produced the −0.22 rpm offset at 5 rpm in section 1:
+
+| Metric | Result |
+|---|---|
+| Steady error @ 5 / 10 / 15 / 20 rpm | **0.00 / 0.00 / 0.00 / 0.00 rpm** |
+| Overshoot, 0 → 5 rpm | 2.0 % |
+| RMS tracking | 2.14 rpm |
+
+![offset-free MPC](mpc_trim_test.png)
+
+The offset is gone even with the model wrong, which is exactly what the pure MPC could not do.
+
+### 6.4 New identification profile
+
+The plant model is weakest below 8 rpm (the original open-loop data started at 60 % duty →
+7.9 rpm). The plotter now has a third profile:
+
+| Profile | Sequence |
+|---|---|
+| **Open low** | 0 → 2 s → **50 % 5 s → 52 % → 55 % → 58 %** → 2 s → 0 |
+
+Recording that band lets the model be re-identified where it actually matters.
+
+### 6.5 Next bench run
+
+1. Flash the v2.1 hex (72 175 bytes, built 20:42).
+2. Record **Open low** × 3 → re-identify the model.
+3. Record **Closed** (MPC) × 3 → compare again with `v1.2_modelff`.
+
+Only then does the PI-vs-MPC verdict get its second round.

@@ -483,6 +483,7 @@ class Monitor(QtWidgets.QMainWindow):
         self.combo_prof = QtWidgets.QComboBox()
         self.combo_prof.addItem("Closed loop", 0)
         self.combo_prof.addItem("Open loop", 1)
+        self.combo_prof.addItem("Open low", 2)
         cmdbar.addWidget(self.combo_prof)
 
         self.btn_prof = QtWidgets.QPushButton("Profile")
@@ -593,6 +594,8 @@ class Monitor(QtWidgets.QMainWindow):
     PROFILES = {
         0: [(2.0, 0.0), (5.0, 5.0), (5.0, 10.0), (5.0, 15.0), (5.0, 20.0), (2.0, 0.0)],
         1: [(2.0, 0.0), (5.0, 60.0), (5.0, 70.0), (5.0, 80.0), (5.0, 90.0), (2.0, 0.0)],
+        # open loop, low-speed band - where the identified model is weakest
+        2: [(2.0, 0.0), (5.0, 50.0), (5.0, 52.0), (5.0, 55.0), (5.0, 58.0), (2.0, 0.0)],
     }
 
     def profile_toggle(self, *_):
