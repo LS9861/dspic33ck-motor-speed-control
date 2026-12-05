@@ -618,8 +618,9 @@ class Monitor(QtWidgets.QMainWindow):
             self.btn_rec.setChecked(True)
             self.toggle_record()
         self._profile_apply()
+        names = {0: "CLOSED", 1: "OPEN", 2: "OPEN-LOW"}
         print("profile started: {} mode, {} segments".format(
-            "OPEN" if self.prof_kind == 1 else "CLOSED", len(self.prof_table)))
+            names.get(self.prof_kind, "?"), len(self.prof_table)))
 
     def _profile_apply(self):
         _dur, val = self.prof_table[self.prof_idx]
