@@ -52,7 +52,7 @@ All documents are in [`docs/`](docs/README.md), organised by purpose.
 |---|---|
 | [`docs/releases/`](docs/releases) | release notes — [VERSION_1.pdf](docs/releases/VERSION_1.pdf) (v1.0: features, protocols, parameters, results) |
 | [`docs/analysis/`](docs/analysis) | [plant identification](docs/analysis/DATA_ANALYSIS_1.pdf) and [v1.0 → v1.2 comparison](docs/analysis/DATA_COMPARISON_v1_v1.2.pdf) (overshoot 172 % → 2 %) |
-| [`docs/guides/`](docs/guides) | [plotter manual](docs/guides/PLOTTER_MANUAL.pdf), [project manual](docs/guides/motor_control_manual.pdf), [signal & pin plan](docs/guides/signal_and_pin_plan.pdf) |
+| [`docs/guides/`](docs/guides) | [plotter manual](docs/guides/PLOTTER_MANUAL.pdf), [PI tuning](docs/guides/PI_TUNING_EXPLAINED.pdf), [system identification](docs/guides/SYSTEM_ID_EXPLAINED.pdf), [MPC explainer](docs/guides/MPC_EXPLAINED.pdf), [project manual](docs/guides/motor_control_manual.pdf) |
 | [`docs/hardware/`](docs/hardware) | [wiring v1](docs/hardware/wiring_v1.png), command-link block diagram |
 | [CHANGELOG.md](CHANGELOG.md) | version history and versioning policy |
 
