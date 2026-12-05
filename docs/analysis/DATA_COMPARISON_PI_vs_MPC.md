@@ -143,3 +143,55 @@ Recording that band lets the model be re-identified where it actually matters.
 3. Record **Closed** (MPC) × 3 → compare again with `v1.2_modelff`.
 
 Only then does the PI-vs-MPC verdict get its second round.
+
+---
+
+## 7. Round 2 — v2.1 measured (2026-12-05, 20:46–20:49)
+
+The trim did its job, but overcorrected:
+
+| Step | Overshoot MPC v2.1 | Steady error MPC v2.1 | PI (reference) |
+|---|---|---|---|
+| 5 rpm | **11.3 %** (sd 10.4) | −0.08 | 2.0 % / −0.07 |
+| 10 rpm | 6.0 % | −0.03 | 1.0 % / −0.03 |
+| 15 rpm | 2.7 % | −0.09 | 0.4 % / −0.09 |
+| 20 rpm | 4.5 % | −0.05 | 0.3 % / −0.06 |
+
+**Offset: fixed** — the steady-state errors now match the PI almost exactly.
+**New problem: ringing.** The start-up trace oscillates between 2.5 and 6.3 rpm before
+settling. Causes:
+
+- `KI_TRIM = 0.10` with a 5 s step winds the trim to its ±0.15 clamp within ~0.3 s — that is
+  ±8.9 rpm of equivalent duty, far too much authority;
+- the faster move weight (`R = 0.05`) and rate limit (±0.08) made the whole loop under-damped.
+
+![round 2](comparison_pi_mpc_v2.1.png)
+
+## 8. Round 3 — v2.2 retuned (built 20:52)
+
+| Parameter | v2.1 | v2.2 |
+|---|---|---|
+| Trim gain `KI_TRIM` | 0.10 | **0.03** |
+| Trim clamp `TRIM_MAX` | ±0.15 | **±0.05** |
+| Duty rate limit | ±0.08 | **±0.05** |
+
+Validated offline against the same 15 % plant mismatch:
+
+| Metric | v2.2 |
+|---|---|
+| Steady error @ 5 / 10 / 15 / 20 rpm | **−0.02 / −0.02 / −0.02 / −0.09 rpm** |
+| Overshoot, 0 → 5 rpm | **−0.3 %** (none) |
+| RMS tracking | 2.20 rpm |
+| Ringing | **none** |
+
+The clamp keeps the trim's authority to ±3 rpm of equivalent duty — enough to absorb the
+low-speed model error, not enough to destabilise the loop.
+
+`PWM_LED_Dimming.hex`, 72 559 bytes, built 20:52.
+
+### 8.1 What is still missing
+
+The **Open low** profile (50 / 52 / 55 / 58 % duty) was not recorded in this session — the three
+open-loop runs were the standard 60–90 % ones. Without that band the model below 8 rpm is still
+a straight-line extrapolation, which is exactly where the remaining −0.02 rpm offset and part of
+the v2.1 ringing came from.

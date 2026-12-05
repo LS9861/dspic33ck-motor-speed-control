@@ -17,14 +17,14 @@ A_PLANT = 0.97085;
 B_PLANT = 1.73126;
 U0      = 0.455;      % dead zone
 WMAX    = 0.445;      % u_max - u0
-DUMAX   = 0.08;       % duty rate limit per sample (was 0.04 - too slow)
+DUMAX   = 0.05;       % duty rate limit per sample
 NP      = 25;
 NC      = 5;
 R_MOVE  = 0.05;       % move weight (was 0.3 - too sluggish)
 NITER   = 40;
 
-KI_TRIM = 0.10;       % integral trim gain [duty/(rpm*s)]
-TRIM_MAX = 0.15;      % anti-windup on the trim
+KI_TRIM = 0.03;       % integral trim gain [duty/(rpm*s)] - gentle, avoids ringing
+TRIM_MAX = 0.05;      % anti-windup on the trim
 TS      = 0.01;
 
 persistent Phi Su H SuQ alpha Wp w1 w2 ierr init
