@@ -23,6 +23,8 @@ protocol, 10 ms control loop, 100 Hz logging, and an error channel streamed to t
 | Document | Content |
 |---|---|
 | [docs/VERSION_1.pdf](docs/VERSION_1.pdf) / [.md](docs/VERSION_1.md) | release v1.0 — features, protocols, control parameters, results, limitations |
+| [docs/DATA_ANALYSIS_1.pdf](docs/DATA_ANALYSIS_1.pdf) | plant identification from the v1.0 baseline data |
+| [docs/DATA_COMPARISON_v1_v1.2.pdf](docs/DATA_COMPARISON_v1_v1.2.pdf) | v1.0 vs v1.2: how the start-up overshoot was removed (172 % → 2 %) |
 | [docs/PLOTTER_MANUAL.pdf](docs/PLOTTER_MANUAL.pdf) / [.md](docs/PLOTTER_MANUAL.md) | how to start the plotter, every control explained, troubleshooting |
 | [docs/wiring_v1.png](docs/wiring_v1.png) | wiring diagram for v1 |
 | [CHANGELOG.md](CHANGELOG.md) | version history and versioning policy |
