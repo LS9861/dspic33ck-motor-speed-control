@@ -844,6 +844,36 @@ class Monitor(QtWidgets.QMainWindow):
             for t in self.tiles:
                 t.update_curves(self.buffers)
 
+    # ------------------------------------------------------------------ #
+    #  fault word (telemetry channel 11) decoding
+    # ------------------------------------------------------------------ #
+    FAULT_BITS = [
+        (1,    "COMM",    "#d33"),    # b0 communication fault
+        (2,    "OVERCUR", "#d33"),    # b1 over-current
+        (4,    "OVERV",   "#d33"),    # b2 over-voltage
+        (8,    "MOTFLT",  "#d33"),    # b3 motor fault (DTC)
+        (16,   "b4",      "#d90"),    # reserved
+        (32,   "RUN",     "#3a3"),    # b5 motor running
+        (64,   "MANUAL",  "#3a9"),    # b6 manual mode
+        (128,  "b7",      "#d90"),    # reserved
+    ]
+
+    def _faults_html(self):
+        """Decode the last value of the fault channel into coloured text."""
+        if len(self.channels) < 11:
+            return ""
+        try:
+            w = int(self.buffers[10][-1])
+        except (IndexError, ValueError, TypeError):
+            return ""
+        if w <= 0:
+            return "<span style='color:#888;'>faults: idle</span>"
+        parts = []
+        for bit, name, colour in self.FAULT_BITS:
+            if w & bit:
+                parts.append("<span style='color:{};'><b>{}</b></span>".format(colour, name))
+        return "faults: " + " ".join(parts)
+
     def update_status(self, hover_text=""):
         if self.total == 0 or (time.time() - self.last_frame_time) > 2.0:
             state = "<span style='color:#d33;'><b>waiting for data</b></span>"
@@ -856,6 +886,9 @@ class Monitor(QtWidgets.QMainWindow):
                 "skipped <b>{}</b> &nbsp; bad chk <b>{}</b> &nbsp; tx <b>{}</b>"
                 .format(state, self.rate, self.reader.good,
                         self.reader.skipped, self.reader.bad_chk, self.tx_count))
+        fw = self._faults_html()
+        if fw:
+            text += " &nbsp;&nbsp;|&nbsp;&nbsp; " + fw
         if hover_text:
             text += " &nbsp;&nbsp;|&nbsp;&nbsp; " + hover_text
         self.status.setText(text)
