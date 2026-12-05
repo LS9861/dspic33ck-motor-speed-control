@@ -333,3 +333,64 @@ That is a real advantage, but it is an engineering-quality advantage, not a perf
 2. Record **Closed** × 3 (MPC, current-limited).
 3. Compare with `v1.2_modelff` (PI): the PI's `i_motor_meas` peaks around 0.12 A, the MPC should
    stay near 0.085 A, and the 20 rpm step should settle low.
+
+---
+
+## 12. Round 4 — current-constrained MPC measured (2026-12-05, 21:20)
+
+### 12.1 What the cap did
+
+| Step | PI (v1.2) | MPC v2.3 |
+|---|---|---|
+| 5 rpm | 4.93 | 4.89 |
+| 10 rpm | 9.97 | 9.98 |
+| 15 rpm | 14.91 | 14.95 |
+| **20 rpm** | **19.94** | **18.48** |
+| duty at 20 rpm | 0.785 | **0.762 (exactly the cap)** |
+| current at 20 rpm | 0.089 A | 0.089 A |
+
+The duty cap works exactly as designed: the MPC never exceeds **0.762**, and the 20 rpm setpoint
+is simply not reachable under the limit — it settles at 18.5 rpm. That is the constraint being
+honoured, at the cost of the setpoint, as predicted.
+
+### 12.2 But the peak current was NOT limited
+
+| Version | Peak `i_motor_meas` |
+|---|---|
+| PI v1.2 | **0.10 – 0.11 A** |
+| MPC v2.2 (no limit) | 0.12 – 0.14 A |
+| MPC v2.3 (`I_MAX = 0.085`) | **0.12 A** |
+
+The transient inrush still reaches 0.12 A — **above the 0.085 A limit, and even above the PI's
+peak**. The constraint only controls the steady-state operating point.
+
+**Why:** the current model is static —
+
+```
+i = (duty·V_BUS − V_DROP) / R_WIND
+```
+
+— which assumes the current is set by the duty and the back-EMF alone. But during acceleration the
+motor needs extra torque, so the current is higher than the static model predicts. Fitting the
+model to the startup transient gives `R ≈ 42 Ω`, not 90 Ω; a single linear model cannot fit both
+the accelerating and the steady-state regimes (the L298N drop is itself current-dependent).
+
+### 12.3 Conclusion of the constraint experiment
+
+- **The duty/current cap works** for the steady operating point — one place to state the limit,
+  enforced by the optimizer.
+- **It does not limit inrush**, because the current model has no torque (acceleration) term.
+  A real current limit needs either a **measured-current feedback loop** (a limiter, which a PI
+  can also have) or an **electrical + mechanical model** in the prediction.
+
+So the constraint experiment confirms the same lesson as the speed comparison: **the model is
+what limits the controller.** An optimizer is only as good as the model it is given, and here the
+current model is the weak link.
+
+### 12.4 Data note
+
+The three runs at 21:18–21:19 labelled "Open low" were **not** open-loop: a plotter bug left
+`Manual` unchecked for profile 2, so the profile applied a 50–58 **rpm reference in closed loop**.
+The motor saturated at the current cap (18.2–18.7 rpm, duty 0.762) — that is why those files look
+like closed-loop data. The bug is fixed (`prof_kind >= 1`); the Open low band still needs a clean
+recording.

@@ -607,7 +607,7 @@ class Monitor(QtWidgets.QMainWindow):
     def profile_start(self):
         self.prof_kind = int(self.combo_prof.currentData())
         self.prof_table = list(self.PROFILES[self.prof_kind])
-        self.chk_manual.setChecked(self.prof_kind == 1)
+        self.chk_manual.setChecked(self.prof_kind >= 1)
         self.cmd_running = True
         self.prof_idx = 0
         self.prof_seg = 0
@@ -625,7 +625,7 @@ class Monitor(QtWidgets.QMainWindow):
     def _profile_apply(self):
         _dur, val = self.prof_table[self.prof_idx]
         self.prof_target = float(val)
-        if self.prof_kind == 1:
+        if self.prof_kind >= 1:
             self.slider.setValue(int(val))
         else:
             self.spin_rpm.setValue(float(val))
@@ -649,7 +649,7 @@ class Monitor(QtWidgets.QMainWindow):
         self.btn_prof.setText("Profile")
         self.prof_target = 0.0
         self.cmd_running = False
-        if self.prof_kind == 1:
+        if self.prof_kind >= 1:
             self.slider.setValue(0)
         else:
             self.spin_rpm.setValue(0.0)
