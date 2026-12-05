@@ -115,18 +115,23 @@ Four tiles, each with two channel selectors (**A** and **B**) in its header.
 | `i_motor_meas` | A | motor current (INA228 via ESP32) |
 | `cnt_frame` | – | raw encoder count |
 | `mode` | – | 0 = controller, 1 = manual |
-| `faults` | – | fault bitfield (see below) |
+| `faults` | – | diagnostic trouble code (see below) |
 
-**Fault word bits**
+**Diagnostic trouble code (DTC)** — channel 11
 
-| Bit | Meaning |
+| Code | Meaning |
 |---|---|
-| b0 | communication fault |
-| b1 | over-current |
-| b2 | over-voltage |
-| b3 | motor fault (DTC) |
-| b5 | motor running |
-| b6 | manual mode |
+| 0 | no fault |
+| 1 | motor over-current |
+| 2 | motor over-voltage |
+| 3 | communication fault (PC / plotter → MCU) |
+| 4 | motor fault (from the safety chart) |
+| 5 | reserved |
+| 6 | reserved |
+
+The firmware sends **one code**, priority ordered: the most severe active fault wins
+(1 → 2 → 3 → 4). The plotter shows it in the status bar as `DTC 1: motor over-current`,
+or `DTC 0: no fault` when the machine is healthy.
 
 Toolbar:
 
