@@ -24,7 +24,11 @@ python python\plot_signals.py --port COM4
 - Replace `COM4` with the port of the **dsPIC Curiosity Nano** (check *Device Manager → Ports*).
 - Without `--port`, the script tries to find the port automatically.
 - The window starts in **receiving** mode; the status bar at the bottom shows
-  `receiving | rate 100 Hz | frames … | skipped … | bad chk …`.
+  `receiving | rate 100 Hz | frames … | skipped … | bad chk … | tx …`.
+- Command frames are sent **50 times per second** by default (`--cmd-rate 90` is the hardware
+  ceiling: the dsPIC drains at most 6 bytes per 10 ms and a frame is 6 bytes).
+- `tx` counts the command frames this program has sent. If `tx` keeps increasing while the
+  plots freeze, the problem is on the receive side, not the sender.
 
 **Only one program may own the COM port.** Close the plotter before running
 `tx_test.py`, `uart_monitor.py` or the MPLAB X terminal.

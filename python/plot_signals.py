@@ -60,6 +60,9 @@ KEEP_DUTY_ON_STOP = False   # True only after the model gates PWM with the en bi
 SYNC = 0xA5
 REFRESH_MS = 30
 DATA_RATE_HZ = 100.0
+# Command frame rate.  The firmware's UART Rx drains at most 6 bytes / 10 ms
+# (= 600 B/s), and every command frame is 6 bytes, so ~90 Hz is the ceiling.
+CMD_RATE_HZ = 50.0
 
 # Channel table - order MUST match the firmware payload order.
 #   (name, unit, scale)   python divides the raw int16 by 'scale'
@@ -553,6 +556,7 @@ class Monitor(QtWidgets.QMainWindow):
         self.timer.start(REFRESH_MS)
 
         self.cmd_running = False
+        self.tx_count = 0
         self.prof_active = False
         self.prof_kind = 0
         self.prof_idx = 0
@@ -565,7 +569,7 @@ class Monitor(QtWidgets.QMainWindow):
         self.prof_timer.start(100)
         self.cmd_timer = QtCore.QTimer()
         self.cmd_timer.timeout.connect(self.send_frame)
-        self.cmd_timer.start(50)
+        self.cmd_timer.start(max(10, int(round(1000.0 / CMD_RATE_HZ))))
 
     # ------------------------------------------------------------------ #
     #  motor command link  (6-byte frame, 20 Hz heartbeat)
@@ -575,6 +579,7 @@ class Monitor(QtWidgets.QMainWindow):
             return
         cmd = 1 if self.cmd_running else 0
         try:
+            self.tx_count += 1
             self.ser.write(build_frame(cmd, int(self.combo_dir.currentData()),
                                        int(self.slider.value()),
                                        float(self.spin_rpm.value()),
@@ -842,9 +847,9 @@ class Monitor(QtWidgets.QMainWindow):
             state = "<span style='color:#3a3;'><b>receiving</b></span>"
 
         text = ("{} &nbsp; rate <b>{:.0f} Hz</b> &nbsp; frames <b>{}</b> &nbsp; "
-                "skipped <b>{}</b> &nbsp; bad chk <b>{}</b>"
+                "skipped <b>{}</b> &nbsp; bad chk <b>{}</b> &nbsp; tx <b>{}</b>"
                 .format(state, self.rate, self.reader.good,
-                        self.reader.skipped, self.reader.bad_chk))
+                        self.reader.skipped, self.reader.bad_chk, self.tx_count))
         if hover_text:
             text += " &nbsp;&nbsp;|&nbsp;&nbsp; " + hover_text
         self.status.setText(text)
@@ -945,12 +950,18 @@ def main():
                          "v2 = sync + LEN + N int16 + CHK")
     ap.add_argument("--tiles", type=int, default=4, choices=[1, 2, 4, 6])
     ap.add_argument("--window", type=float, default=20.0, help="seconds of history (default 20)")
+    ap.add_argument("--cmd-rate", type=float, default=None,
+                    help="command frames per second (default 50, max ~90)")
     ap.add_argument("--rate", type=float, default=100.0,
                     help="nominal frame rate used for the time axis (default 100)")
     ap.add_argument("--theme", choices=["dark", "light"], default="dark",
                     help="plot background: dark (default) or light for reports")
     ap.add_argument("--list", action="store_true")
     args = ap.parse_args()
+
+    global CMD_RATE_HZ
+    if args.cmd_rate:
+        CMD_RATE_HZ = max(1.0, min(90.0, float(args.cmd_rate)))
 
     if args.list:
         list_serial_ports()
