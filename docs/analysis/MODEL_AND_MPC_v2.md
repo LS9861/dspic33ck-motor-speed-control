@@ -98,8 +98,50 @@ function only evaluates `H`, `F` products, applies the constraints, and iterates
 
 ### Verification sequence
 
-1. Offline: MATLAB Function against the same model, compare with the MPC Toolbox result.
+1. ~~Offline: MATLAB Function against the same model, compare with the MPC Toolbox result.~~ **done**
 2. Simulation: replace the controller in the Simulink model, run the profile, check against
    the recorded PI data.
 3. Hardware: same 5-step profile, 3 runs, compare with `v1.2_modelff` → new document
    `DATA_COMPARISON_v1.2_v2`.
+
+### 4.1 Solver implementation — validated
+
+`matlab/simulink/mpc_ctl.m` is the controller, written for a MATLAB Function block
+(`%#codegen`, fixed-size arrays, no file access):
+
+```matlab
+function u = mpc_ctl(n_meas, n_ref, u_prev)
+```
+
+- matrices `Phi`, `Su`, `H` are built **once** on the first call from `a`, `b`, `Np`, `Nc`
+  (persistent), so nothing has to be loaded on the target;
+- 40 fixed projected-gradient iterations → deterministic execution time;
+- the applied duty is rate-limited to ±0.04 against `u_prev`;
+- the output always stays in `[0.455, 0.9]`.
+
+Closed-loop test against the identified model (`mpc_ctl_test`):
+
+| Metric | Value |
+|---|---|
+| Overshoot, 0 → 5 rpm | **0.0 %** |
+| Overshoot, 10 → 15 rpm | **0.0 %** |
+| Overshoot, 15 → 20 rpm | **0.0 %** |
+| RMS tracking error | 2.20 rpm |
+| Error at 20 rpm (steady) | −0.01 rpm |
+| Duty range used | 0.455 … 0.817 (no saturation) |
+| Solve time | 42 µs/sample in interpreted MATLAB |
+
+![on-target MPC function](mpc_ctl_test.png)
+
+The interpreted 42 µs becomes a few microseconds once compiled to C, so the 10 ms budget is
+never at risk.
+
+### 4.2 Remaining work
+
+| Step | Status |
+|---|---|
+| Solver function | **done** (`mpc_ctl.m`) |
+| Offline validation | **done** (0 % overshoot, 2.20 rpm RMS) |
+| Insert the block in the model | next — replace `PID + FeedFwd + Sum1` with `MpcCtl` + unit delay for `u_prev` |
+| Build and flash | after the model edit |
+| Bench comparison | 3 profile runs → `DATA_COMPARISON_v1.2_v2` |

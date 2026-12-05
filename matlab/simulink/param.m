@@ -14,19 +14,19 @@ u_min = 0.00;
 u_max = 0.90;   % PWM limit
 
 %% over current monitoring param
-mot_curr_i_Min_P = 0.01; % Motor ideal current mA
+mot_curr_i_Min_P = Simulink.Parameter(0.01); % Motor ideal current mA
 mot_curr_i_Min_P.DataType = 'single';
 
-mot_curr_i_Nor_P = 0.1; % motor normal operation current 
+mot_curr_i_Nor_P = Simulink.Parameter(0.1); % motor normal operation current
 mot_curr_i_Nor_P.DataType = 'single';
 
-mot_curr_i_flt_P = 3; % motor short circuit current 
+mot_curr_i_flt_P = Simulink.Parameter(3); % motor short circuit current
 mot_curr_i_flt_P.DataType = 'single';
 
-mot_OC_Prot_T_P = 0.5; %  time second motor over current protection timer before hard stop
+mot_OC_Prot_T_P = Simulink.Parameter(0.5); % time [s] over-current protection before hard stop
 mot_OC_Prot_T_P.DataType = 'single';
 
 
 %% Communication check
-CommChk_T_P = 20; % second communication monitoring
+CommChk_T_P = Simulink.Parameter(20); % seconds of communication monitoring
 CommChk_T_P.DataType = 'single';
