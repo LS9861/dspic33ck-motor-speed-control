@@ -394,3 +394,73 @@ The three runs at 21:18–21:19 labelled "Open low" were **not** open-loop: a pl
 The motor saturated at the current cap (18.2–18.7 rpm, duty 0.762) — that is why those files look
 like closed-loop data. The bug is fixed (`prof_kind >= 1`); the Open low band still needs a clean
 recording.
+
+---
+
+## 13. Round 5 — v2.4 with the re-identified model (2026-12-05, 21:36)
+
+After a clean Open low recording, the model was re-identified:
+
+| | first ID | re-identified |
+|---|---|---|
+| dead zone | 0.455 | **0.475** |
+| gain | 59.4 rpm/duty | **63.4 rpm/duty** |
+| τ | 0.338 s | **0.377 s** |
+| open-loop fit | 96.8 % | 96.1–96.9 % (12 high runs) + 91 % (55–58 %) + 76 % (50–52 %, stiction) |
+
+The MPC was rebuilt on that model with the current cap disabled, and measured:
+
+| Step | Overshoot PI | Overshoot MPC v2.4 | Steady err PI | Steady err MPC |
+|---|---|---|---|---|
+| 0 → 5 | **2.0 %** | **15.3 %** | −0.07 | −0.08 |
+| 5 → 10 | **1.0 %** | 6.0 % | −0.03 | −0.05 |
+| 10 → 15 | **0.4 %** | 2.7 % | −0.09 | −0.07 |
+| 15 → 20 | **0.3 %** | 5.8 % | −0.06 | −0.03 |
+| Settling | **0.74–0.89 s** | 1.0–2.3 s | | |
+| RMS | **6.26** | 6.64 | | |
+
+![round 5](comparison_pi_mpc_v2.4.png)
+
+**A better-fitting model made the closed-loop performance worse.** The transient degraded from
+7.3 % (v2.2 model) to 15.3 %, and the top step developed a ±0.5 rpm ripple that was not there
+before. The open-loop fit actually improved over the 60–90 % runs — but the controller lives at
+5–20 rpm, where the small change of `u0` (0.455 → 0.475) and gain shifted the operating point the
+trim was calibrated against.
+
+That is a well-known trap: **identification fit quality and closed-loop quality are different
+objectives.** Minimising one-step prediction error over open-loop data does not guarantee a
+better controller.
+
+---
+
+## 14. Final scorecard across every round
+
+| Version | Model | Trim | Overshoot 0→5 | Steady error @5 | RMS | Verdict |
+|---|---|---|---|---|---|---|
+| **PI v1.2** | feedforward | integral | **2.0 %** | **−0.07** | **6.26** | **baseline, still the best** |
+| MPC v2.0 | first ID | none | 2.7 % | **−0.22** | 6.67 | gentle transient, offset |
+| MPC v2.1 | first ID | 0.10, ±0.15 | **11.3 %** | −0.08 | 6.59 | offset fixed, ringing |
+| MPC v2.2 | first ID | 0.03, ±0.05 | 7.3 % | −0.12 | 6.58 | balanced, still behind |
+| MPC v2.3 | first ID | 0.03 | — | — | — | current cap: 18.5 rpm at 20 |
+| MPC v2.4 | re-identified | 0.03 | **15.3 %** | −0.08 | 6.64 | better model, worse control |
+
+### 14.1 The three lessons that came out of five rounds
+
+1. **A model-based controller is not automatically better.** The PI carries a model-based
+   feedforward *and* an integrator; every MPC variant here carried only a model and had to be
+   taught an integrator to recover.
+2. **Every MPC improvement came from engineering, not from the optimizer** — the trim, the
+   retuned weights, the gentler clamp. Changing the optimizer's model made it worse.
+3. **A constraint is only as good as the model behind it** (round 4: the current cap held in
+   steady state but not during inrush).
+
+### 14.2 Recommendation for the project
+
+| Use | Controller |
+|---|---|
+| Production speed control on this machine | **PI v1.2** — measured feedforward + integrator, 4 parameters, transparent |
+| Research / teaching baseline | PI v1.2 (it is the one to beat) |
+| Constraint-dominant problems (current, voltage, multi-variable) | MPC — but only with a model that covers the operating point, and expect the tuning effort to be 5–10× the PI's |
+
+The comparison platform did its job: it produced a defensible, reproducible answer, and the
+answer is that the simple controller won.
