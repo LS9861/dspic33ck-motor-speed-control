@@ -847,30 +847,39 @@ class Monitor(QtWidgets.QMainWindow):
     # ------------------------------------------------------------------ #
     #  fault word (telemetry channel 11) decoding
     # ------------------------------------------------------------------ #
-    # Diagnostic trouble codes carried on telemetry channel 11.
-    # One code, priority ordered - the most severe active fault is reported.
+    # Diagnostic trouble codes on telemetry channel 11, encoded as a bitmask:
+    #   DTC 1 = bit0 (1)   2 = bit1 (2)   3 = bit2 (4)
+    #   DTC 4 = bit3 (8)   5 = bit4 (16)  6 = bit5 (32)
+    # Several faults can be active at once - the number is their sum.
     DTC_NAMES = {
-        0: ("no fault", "#888"),
-        1: ("motor over-current", "#d33"),
-        2: ("motor over-voltage", "#d33"),
-        3: ("comm fault (PC <-> MCU)", "#d33"),
-        4: ("motor fault", "#d33"),
-        5: ("reserved", "#d90"),
-        6: ("reserved", "#d90"),
+        1: "motor over-current",
+        2: "motor over-voltage",
+        3: "comm fault (PC <-> MCU)",
+        4: "motor fault",
+        5: "reserved",
+        6: "reserved",
     }
 
     def _faults_html(self):
-        """Show the DTC received on telemetry channel 11."""
+        """Decode the DTC bitmask into the list of active codes."""
         if len(self.channels) < 11:
             return ""
         try:
-            code = int(round(float(self.buffers[10][-1])))
+            w = int(round(float(self.buffers[10][-1])))
         except (IndexError, ValueError, TypeError):
             return ""
-        name, colour = self.DTC_NAMES.get(code, ("unknown code %d" % code, "#d90"))
-        if code == 0:
-            return "<span style='color:#888;'>DTC 0: {}</span>".format(name)
-        return "<span style='color:{};'><b>DTC {}: {}</b></span>".format(colour, code, name)
+        if w <= 0:
+            return "<span style='color:#888;'>DTC: none</span>"
+        parts = []
+        for n in range(1, 7):
+            if w & (1 << (n - 1)):
+                name = self.DTC_NAMES.get(n, "reserved")
+                colour = "#d90" if n >= 5 else "#d33"
+                parts.append("<span style='color:{};'><b>DTC {}: {}</b></span>".format(
+                    colour, n, name))
+        if not parts:
+            return "<span style='color:#d90;'>DTC: unknown {}</span>".format(w)
+        return " ".join(parts)
 
     def update_status(self, hover_text=""):
         if self.total == 0 or (time.time() - self.last_frame_time) > 2.0:
