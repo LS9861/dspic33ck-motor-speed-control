@@ -10,36 +10,35 @@ Data: `python/data/v1.0_baseline/` + `python/data/v1.2_modelff/` (6 open-loop ru
 The plant is modelled as a first-order system with a dead zone and a transport delay:
 
 ```
-x[k+1] = 0.97085 · x[k] + 1.73126 · u_eff[k]        Ts = 10 ms
+x[k+1] = 0.97382 · x[k] + 1.65916 · u_eff[k]        Ts = 10 ms
 y[k]   = x[k]
-u_eff  = max(0, u[k − 2] − 0.455)                    u = duty 0…1
+u_eff  = max(0, u[k − 2] − 0.475)                    u = duty 0…1
 ```
 
 | Parameter | Value | Meaning |
 |---|---|---|
-| `a` | 0.97085 | discrete pole (τ = 0.338 s) |
-| `b` | 1.73126 | input gain |
-| `u0` | 0.455 | dead zone — below this duty the motor does not turn |
+| `a` | 0.97382 | discrete pole (τ = 0.377 s) |
+| `b` | 1.65916 | input gain |
+| `u0` | 0.475 | dead zone — below this duty the motor does not turn |
 | delay | 2 samples (20 ms) | transport delay |
-| static gain | 59.4 rpm per unit duty | b / (1 − a) |
+| static gain | 63.4 rpm per unit duty | b / (1 − a) |
 
 **Fit quality (free-run simulation, model driven by the recorded duty):**
 
-| Run | Fit |
+| Data set | Fit |
 |---|---|
-| 1 | 96.7 % |
-| 2 | 96.8 % |
-| 3 | 96.8 % |
-| 4 | 96.8 % |
-| 5 | 96.8 % |
-| 6 | 96.7 % |
+| Open loop 60 → 90 % (12 runs) | 96.1 – 96.9 % |
+| Open low 50 / 52 % | 76 % (stiction — motor sometimes does not move) |
+| Open low 55 / 58 % | 91 % |
 
-One-step-ahead RMSE: **0.11 rpm**. The model is good enough to design a controller on.
+One-step-ahead RMSE: **0.099 rpm**.
 
-> Note: the earlier rough estimate (τ ≈ 0.11 s from the 63 % rise) was biased by the speed
-> filter in the firmware. The least-squares fit over full runs gives the more reliable
-> τ = 0.338 s, and that value includes the sensor filter dynamics — which is exactly what the
-> controller should predict.
+> The first identification (before the low-speed band was measured) gave `a = 0.97085`,
+> `b = 1.73126`, `u0 = 0.455`, τ = 0.338 s. Adding the 50–58 % duty data moved the dead zone to
+> **0.475** and the gain to **63.4 rpm/duty**, which fits both regions better.
+>
+> Below ~52 % the machine is in stiction: it either stays at 0 rpm or jumps to 2–3 rpm. No linear
+> model can capture that, and it is the reason the low-speed fit is 76 % rather than 96 %.
 
 ---
 

@@ -18,10 +18,10 @@ function u = mpc_ctl(n_meas, n_ref, u_prev)
 % it can never exceed the current limit.
 
 % ---------------- parameters ----------------
-A_PLANT = 0.97085;
-B_PLANT = 1.73126;
-U0      = 0.455;      % dead zone
-UMIN    = 0.455;
+A_PLANT = 0.97382;
+B_PLANT = 1.65916;
+U0      = 0.475;      % dead zone (re-identified with the low-speed band)
+UMIN    = 0.475;
 UMAX    = 0.900;
 DUMAX   = 0.05;       % duty rate limit per sample
 NP      = 25;
@@ -34,7 +34,7 @@ TRIM_MAX = 0.05;      % anti-windup on the trim
 TS      = 0.01;
 
 % ---- current constraint ----
-I_MAX   = 0.085;      % A, hard limit for this experiment
+I_MAX   = 0.500;      % A, constraint disabled for the final comparison
 R_WIND  = 90.0;       % ohm (winding + L298N equivalent)
 V_DROP  = 1.5;        % V, L298N drop
 V_BUS   = 12.0;       % V, measured
