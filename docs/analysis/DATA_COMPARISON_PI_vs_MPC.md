@@ -195,3 +195,68 @@ The **Open low** profile (50 / 52 / 55 / 58 % duty) was not recorded in this ses
 open-loop runs were the standard 60–90 % ones. Without that band the model below 8 rpm is still
 a straight-line extrapolation, which is exactly where the remaining −0.02 rpm offset and part of
 the v2.1 ringing came from.
+
+---
+
+## 9. Round 3 — v2.2 measured (2026-12-05, 20:57–21:00)
+
+| Step | Overshoot PI | Overshoot MPC | Steady err PI | Steady err MPC | Settling PI | Settling MPC |
+|---|---|---|---|---|---|---|
+| 0 → 5 | **2.0 %** | 7.3 % (sd 3.4) | −0.07 | −0.12 | **0.74 s** | 1.04 s |
+| 5 → 10 | **1.0 %** | 5.0 % | −0.03 | **−0.02** | **0.89 s** | 0.97 s |
+| 10 → 15 | **0.4 %** | 4.2 % | −0.09 | **−0.05** | **0.89 s** | 1.25 s |
+| 15 → 20 | **0.3 %** | 2.2 % | −0.06 | **+0.001** | **0.80 s** | 0.96 s |
+| RMS | **6.26** | 6.58 | | | | |
+| mean abs steady error | 0.063 | **0.048** | | | | |
+
+![round 3](comparison_pi_mpc_v2.2.png)
+
+### 9.1 What improved from v2.1 to v2.2
+
+| | v2.1 | v2.2 |
+|---|---|---|
+| Overshoot 0 → 5 rpm | 11.3 % | **7.3 %** |
+| Ringing | strong | mild |
+| Mean abs steady error | 0.060 | **0.048** |
+
+The trim is now doing its job without destabilising the loop.
+
+### 9.2 The remaining gap
+
+The MPC's transient is still visibly worse: a stepped, slower rise (the rate limit plus a
+partially converged finite-horizon solution) and 2–7× the PI's overshoot. Two causes remain:
+
+1. **The model below 8 rpm is extrapolated** — the Open low band has still not been recorded.
+2. **Two integrators are working against each other** — the MPC's model-based action and the
+   trim both push after a step, which shows up as the small overshoot.
+
+---
+
+## 10. Verdict after three rounds
+
+| Criterion | Winner |
+|---|---|
+| Steady-state accuracy | **MPC (v2.2)** — mean abs error 0.048 vs 0.063 rpm |
+| Overshoot | **PI** — 0.3–2 % vs 2.2–7.3 % |
+| Settling time | **PI** — 0.74–0.89 s vs 0.96–1.25 s |
+| RMS tracking | **PI** — 6.26 vs 6.58 rpm |
+| Complexity / risk | **PI** — 4 parameters vs a QP solver, 350 matrices and a trim |
+| Debuggability | **PI** — every number is visible in the plotter |
+
+**The PI stays the reference controller for this plant.** The MPC is now competitive in steady
+state, which is a real achievement (v2.0 was not), but it does not beat a PI with a measured
+feedforward on a single-input, single-output geared motor with a dead zone.
+
+That is the honest engineering answer, and it is the one worth recording: for this machine the
+model-based feedforward was the valuable idea, not the optimizer on top of it.
+
+### 10.1 When the MPC would be the right choice
+
+- **Constraints matter**: a current limit or a voltage-sag limit that must never be violated.
+- **Multiple inputs or outputs**: speed plus vibration (once the MPU-6050 is in), where a PI
+  would need decoupling.
+- **Feedforward from a known disturbance**: a load profile that can be predicted ahead.
+
+If the project continues, the next useful experiment is not more MPC tuning — it is measuring
+whether the MPC respects a current limit that the PI cannot, which is the one place it can
+genuinely win.
