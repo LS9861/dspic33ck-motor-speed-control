@@ -847,19 +847,33 @@ class Monitor(QtWidgets.QMainWindow):
     # ------------------------------------------------------------------ #
     #  fault word (telemetry channel 11) decoding
     # ------------------------------------------------------------------ #
+    # bit -> (name, colour)  for the fault word (telemetry channel 11)
     FAULT_BITS = [
-        (1,    "COMM",    "#d33"),    # b0 communication fault
-        (2,    "OVERCUR", "#d33"),    # b1 over-current
-        (4,    "OVERV",   "#d33"),    # b2 over-voltage
-        (8,    "MOTFLT",  "#d33"),    # b3 motor fault (DTC)
-        (16,   "b4",      "#d90"),    # reserved
-        (32,   "RUN",     "#3a3"),    # b5 motor running
-        (64,   "MANUAL",  "#3a9"),    # b6 manual mode
-        (128,  "b7",      "#d90"),    # reserved
+        (1,   "COMM",    "#d33"),
+        (2,   "OVERCUR", "#d33"),
+        (4,   "OVERV",   "#d33"),
+        (8,   "MOTFLT",  "#d33"),
+        (16,  "b4",      "#d90"),
+        (32,  "RUN",     "#3a3"),
+        (64,  "MANUAL",  "#3a9"),
+        (128, "b7",      "#d90"),
+    ]
+
+    # Diagnostic trouble codes, in priority order (lower number = more severe).
+    # A single code cannot express two faults at once, so the DTC is derived from
+    # the bitmask: it reports the most severe active fault while every other flag
+    # stays visible next to it.
+    DTC_TABLE = [
+        (1, 2,   "over-current"),
+        (2, 4,   "over-voltage"),
+        (3, 1,   "comm fault"),
+        (4, 8,   "motor fault"),
+        (5, 16,  "reserved"),
+        (6, 128, "reserved"),
     ]
 
     def _faults_html(self):
-        """Decode the last value of the fault channel into coloured text."""
+        """Decode the last fault word into 'DTC n: name' plus secondary flags."""
         if len(self.channels) < 11:
             return ""
         try:
@@ -868,10 +882,23 @@ class Monitor(QtWidgets.QMainWindow):
             return ""
         if w <= 0:
             return "<span style='color:#888;'>faults: idle</span>"
-        parts = []
-        for bit, name, colour in self.FAULT_BITS:
+
+        dtc = None
+        for code, bit, name in self.DTC_TABLE:
             if w & bit:
-                parts.append("<span style='color:{};'><b>{}</b></span>".format(colour, name))
+                dtc = (code, bit, name)
+                break
+
+        parts = []
+        if dtc:
+            parts.append("<span style='color:#d33;'><b>DTC {}: {}</b></span>".format(
+                dtc[0], dtc[2]))
+        for bit, name, colour in self.FAULT_BITS:
+            if not (w & bit):
+                continue
+            if dtc and bit == dtc[1]:
+                continue          # already shown as the DTC
+            parts.append("<span style='color:{};'><b>{}</b></span>".format(colour, name))
         return "faults: " + " ".join(parts)
 
     def update_status(self, hover_text=""):
