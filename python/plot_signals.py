@@ -76,6 +76,8 @@ CHANNELS = [
     ("e_n",          "rpm", 10.0),
     ("cnt_frame",    "-",   1.0),
     ("err",          "rpm", 10.0),
+    ("mode",         "-",   1.0),
+    ("faults",       "-",   1.0),
 ]
 
 V1_CHANNELS = [

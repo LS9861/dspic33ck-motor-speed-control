@@ -73,7 +73,7 @@ Each CSV row carries two extra columns so the analysis knows exactly where each 
 
 ```
 t_s, segment, target, n_ref, n_shaft_f, u_sat, duty_cmd,
-i_motor_meas, v_bus_meas, e_n, cnt_frame, err
+i_motor_meas, v_bus_meas, e_n, cnt_frame, err, mode, faults
 ```
 
 | Column | Meaning |
@@ -114,6 +114,19 @@ Four tiles, each with two channel selectors (**A** and **B**) in its header.
 | `v_bus_meas` | V | bus voltage (INA228 via ESP32) |
 | `i_motor_meas` | A | motor current (INA228 via ESP32) |
 | `cnt_frame` | – | raw encoder count |
+| `mode` | – | 0 = controller, 1 = manual |
+| `faults` | – | fault bitfield (see below) |
+
+**Fault word bits**
+
+| Bit | Meaning |
+|---|---|
+| b0 | communication fault |
+| b1 | over-current |
+| b2 | over-voltage |
+| b3 | motor fault (DTC) |
+| b5 | motor running |
+| b6 | manual mode |
 
 Toolbar:
 
