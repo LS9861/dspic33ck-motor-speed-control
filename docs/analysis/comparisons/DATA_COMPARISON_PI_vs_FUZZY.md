@@ -30,8 +30,19 @@ Same profile, same metrics as the MPC study.
   reference ramp, so this reflects the ramp tracking, not the step response.
 - **Steady ripple: the PI is smoother** (0.05 vs 0.20 rpm).
 
+> **⚠️ Caveat on the settling column — the two controllers see different references.**
+> The PI follows the **ramped** reference (`RefRamp1`, +5 rpm/s), so its 0.74–0.89 s settling
+> is largely *the ramp it was given*. The fuzzy chain in this build takes **`n_ref` directly**
+> (the raw step), which is why it reaches the target in 0.26 s.
+>
+> So the speed advantage is **partly real, partly the reference shaping**. What is genuinely
+> good: the fuzzy reaches the target that fast **without more than 1–2 % overshoot** on a raw
+> step. A like-for-like comparison needs either the ramp on both, or on neither — planned as
+> the next experiment (remove the ramp from the PI and re-measure).
+
 **Verdict: the fuzzy controller matches the PI on accuracy and beats it on settling, at the
-cost of a slightly rougher steady state and far more design effort.**
+cost of a slightly rougher steady state and far more design effort.** The settling claim is
+qualified by the reference difference above.
 
 ---
 
