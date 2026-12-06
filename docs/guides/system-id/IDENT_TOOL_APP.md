@@ -311,4 +311,4 @@ Only the data preparation (step 2) changes. The app procedure is identical.
 |---|---|
 | `matlab/sysid/sysid_walkthrough.m` | the same procedure as a script, with a CONFIG block |
 | `SYSTEM_ID_EXPLAINED.pdf` | the theory: why steps, why free-run validation |
-| `docs/analysis/MODEL_AND_MPC_v2.pdf` | how the model was used for the MPC |
+| `docs/analysis/mpc/MODEL_AND_MPC_v2.pdf` | how the model was used for the MPC |

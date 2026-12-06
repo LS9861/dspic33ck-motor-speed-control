@@ -1,6 +1,6 @@
 # System identification — how we did it, and how to do it again
 
-The practical recipe behind `docs/analysis/MODEL_AND_MPC_v2.pdf`, written so it can be
+The practical recipe behind `docs/analysis/mpc/MODEL_AND_MPC_v2.pdf`, written so it can be
 repeated for any plant (motor, heater, valve, pump) without guessing.
 
 ---
@@ -226,4 +226,4 @@ free-run fit ≈ 96.3 % (high speed), 76 % at stiction
 ```
 
 Scripts: `python/data/` (raw), `matlab/simulink/mpc_ctl.m` (model use),
-`docs/analysis/MODEL_AND_MPC_v2.pdf` (the full study).
+`docs/analysis/mpc/MODEL_AND_MPC_v2.pdf` (the full study).

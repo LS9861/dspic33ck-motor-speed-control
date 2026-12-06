@@ -1,65 +1,76 @@
 # Documentation
 
-Everything is grouped by **purpose**, not by file type. Each document exists as
-`.md` (source, editable), `.docx` (editable in Word) and `.pdf` (read-only, for sharing).
+Two kinds of document, each organised by **controller or topic**, so you go straight to what
+you need.
 
 ```
 docs/
 ├── releases/     what each version does
-├── analysis/     what the measured data says
-├── guides/       how to use the system
+├── analysis/     what the measurements say     (by controller)
+│   ├── pi/
+│   ├── mpc/
+│   ├── comparisons/
+│   └── fuzzy/    (results once measured)
+├── guides/       how to use things             (by topic)
+│   ├── setup/
+│   ├── system-id/
+│   ├── pi/
+│   ├── mpc/
+│   └── fuzzy/
 ├── hardware/     wiring and block diagrams
-└── (vendor/      third-party PDFs — not committed)
+└── README.md     this file
 ```
 
----
-
-## releases/ — version notes
-
-| File | Content |
-|---|---|
-| `VERSION_1.pdf` | **v1.0** — features, wiring table, all three protocols, control parameters, verified results, limitations, build steps |
-
-Add `VERSION_2.pdf` here when the next major release lands.
-
-## analysis/ — data-driven documents
-
-| File | Content |
-|---|---|
-| `DATA_ANALYSIS_1.pdf` | plant identification from the v1.0 baseline: static gain 60.3 rpm/duty, dead zone 0.463, τ 0.11 s, dead time 0.03 s; PI steady-state accuracy |
-| `DATA_COMPARISON_v1_v1.2.pdf` | **how the start-up overshoot was removed** (172 % → 2 %): the constant-feedforward problem, the model-based feedforward, the integrator reset, and the bug that caused the residual offset |
-| `comparison_v1_v1.2.png` | the 4-panel comparison figure used in that document |
-
-Raw measurements live outside `docs/`, in `python/data/<version>/`.
-
-## guides/ — how to operate it
-
-| File | Content |
-|---|---|
-| `PI_TUNING_EXPLAINED.pdf` | how the PI gains were found: the plant, Kp/Ki rules, Bode, root locus, step response |
-| `SYSTEM_ID_EXPLAINED.pdf` | how the plant model was identified, and how to repeat it |
-| `IDENT_TOOL_APP.pdf` | step-by-step walkthrough of the System Identification app (`ident`) |
-| `MPC_EXPLAINED.pdf` | what MPC is, every parameter, and when it is worth it |
-| `PLOTTER_MANUAL.pdf` | starting the plotter, every control (Run/Stop, Manual, ref, duty, profiles), all telemetry channels, expected values, troubleshooting |
-| `motor_control_manual.pdf` | project manual |
-| `signal_and_pin_plan.pdf` | signal and pin plan |
-
-## hardware/ — wiring and diagrams
-
-| File | Content |
-|---|---|
-| `wiring_v1.png` | complete wiring: PC, dsPIC, L298N, motor/encoder, ESP32-C3 + INA228, supply |
-| `command_link_model.png` | command-path block diagram and frame layout |
-| `wiring_speed_setup.png` | earlier wiring sheet (superseded by `wiring_v1.png`) |
+Every folder has its own `README.md` describing its files, so you never have to read this
+index if you already know where you are going.
 
 ---
 
-## Conventions
+## Start here
+
+| I want to… | Go to |
+|---|---|
+| **drive the motor and record data** | [`guides/setup/PLOTTER_MANUAL.pdf`](guides/setup/PLOTTER_MANUAL.pdf) |
+| **understand the PI** (the controller that ships) | [`guides/pi/PI_TUNING_EXPLAINED.pdf`](guides/pi/PI_TUNING_EXPLAINED.pdf) |
+| **identify a plant** | [`guides/system-id/SYSTEM_ID_EXPLAINED.pdf`](guides/system-id/SYSTEM_ID_EXPLAINED.pdf) |
+| **use the System Identification app** | [`guides/system-id/IDENT_TOOL_APP.pdf`](guides/system-id/IDENT_TOOL_APP.pdf) |
+| **understand MPC** | [`guides/mpc/MPC_EXPLAINED.pdf`](guides/mpc/MPC_EXPLAINED.pdf) |
+| **build a fuzzy controller** | [`guides/fuzzy/FUZZY_APP.pdf`](guides/fuzzy/FUZZY_APP.pdf) |
+| **see who won** | [`analysis/comparisons/DATA_COMPARISON_PI_vs_MPC.pdf`](analysis/comparisons/DATA_COMPARISON_PI_vs_MPC.pdf) |
+| **wire the hardware** | [`hardware/wiring_v1.png`](hardware/wiring_v1.png) |
+| **see what v1.0 contained** | [`releases/VERSION_1.pdf`](releases/VERSION_1.pdf) |
+
+---
+
+## analysis/ — the evidence
+
+| Folder | Contains |
+|---|---|
+| [`pi/`](analysis/pi/) | plant identification, the feedforward fix (172 % → 2 % overshoot), PI-vs-MPC copy |
+| [`mpc/`](analysis/mpc/) | model + MPC design, solver validation, trim and current experiments |
+| [`comparisons/`](analysis/comparisons/) | **canonical** cross-controller verdicts |
+| `fuzzy/` | reserved for the fuzzy results |
+
+**Rule:** a comparison lives once in `comparisons/`; a PDF copy is also placed in the
+controller folders it discusses (`pi/`, `mpc/`), so it is findable from both sides without
+duplicating the editable sources.
+
+## guides/ — the how-to documents
+
+| Folder | Contains |
+|---|---|
+| [`setup/`](guides/setup/) | plotter manual, project manual, signal & pin plan |
+| [`system-id/`](guides/system-id/) | identification recipe + System Identification app walkthrough |
+| [`pi/`](guides/pi/) | how Kp and Ki were found, with Bode / root locus / step plots |
+| [`mpc/`](guides/mpc/) | MPC explained, parameter by parameter |
+| [`fuzzy/`](guides/fuzzy/) | fuzzy design + Fuzzy Logic Designer walkthrough |
+
+## conventions
 
 | Rule | Why |
 |---|---|
-| one folder per purpose, never per file type | stays readable as documents grow |
-| keep the `.md` next to the `.docx`/`.pdf` | the markdown is the source of truth; the others are exports |
-| name files `TOPIC_N` for versioned documents (`VERSION_1`, `DATA_ANALYSIS_1`) | history stays browsable |
-| put figures that belong to one document beside it | relative links keep working in `.md` and `.docx` |
-| third-party PDFs (Microchip guides) are not committed | size and licensing |
+| one folder per controller / topic | you open only what interests you |
+| keep `.md` beside `.docx` and `.pdf` | the markdown is the source; the others are exports |
+| name versioned documents `TOPIC_N` | history stays browsable |
+| figures sit beside their document | relative links work in `.md` and `.docx` |
+| third-party PDFs are not committed | size and licensing |

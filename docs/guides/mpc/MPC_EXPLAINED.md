@@ -55,7 +55,7 @@ y[k]   = x[k]                                  Ts = 0.01 s
 | 0.475 | dead zone | duty below this does nothing |
 | 2 samples | transport delay | the motor answers 20 ms late |
 
-Derived from the measured data at 96.9 % fit. See `docs/analysis/MODEL_AND_MPC_v2.pdf`.
+Derived from the measured data at 96.9 % fit. See `docs/analysis/mpc/MODEL_AND_MPC_v2.pdf`.
 
 ---
 
@@ -193,7 +193,7 @@ formulation** (a disturbance state). Without one, every model error becomes a pe
    quality are different objectives.
 4. A constraint is only as good as the model behind it.
 
-Full evidence: `docs/analysis/DATA_COMPARISON_PI_vs_MPC.pdf` (13 pages).
+Full evidence: `docs/analysis/comparisons/DATA_COMPARISON_PI_vs_MPC.pdf` (13 pages).
 
 ---
 
@@ -230,6 +230,6 @@ Full evidence: `docs/analysis/DATA_COMPARISON_PI_vs_MPC.pdf` (13 pages).
 | File | What |
 |---|---|
 | `matlab/simulink/mpc_ctl.m` | the controller: matrices, QP, trim, constraints |
-| `docs/analysis/MODEL_AND_MPC_v2.pdf` | the identification and the design |
-| `docs/analysis/DATA_COMPARISON_PI_vs_MPC.pdf` | the five measured rounds |
+| `docs/analysis/mpc/MODEL_AND_MPC_v2.pdf` | the identification and the design |
+| `docs/analysis/comparisons/DATA_COMPARISON_PI_vs_MPC.pdf` | the five measured rounds |
 | `python/data/mpc_v2.*/` | the raw data behind every number here |

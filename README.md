@@ -39,9 +39,9 @@ advantage for hard constraints (current, voltage), multi-variable objectives and
 disturbances — see the current-constraint experiment in the comparison document, where the MPC
 held the limit but could not capture the inrush.
 
-Full evidence: [`docs/analysis/DATA_COMPARISON_PI_vs_MPC.pdf`](docs/analysis/DATA_COMPARISON_PI_vs_MPC.pdf)
+Full evidence: [`docs/analysis/comparisons/DATA_COMPARISON_PI_vs_MPC.pdf`](docs/analysis/comparisons/DATA_COMPARISON_PI_vs_MPC.pdf)
 (13 pages, five rounds) and the tutorial
-[`docs/guides/MPC_EXPLAINED.pdf`](docs/guides/MPC_EXPLAINED.pdf) (what MPC is, every parameter,
+[`docs/guides/mpc/MPC_EXPLAINED.pdf`](docs/guides/mpc/MPC_EXPLAINED.pdf) (what MPC is, every parameter,
 and how to decide whether it is worth it).
 
 ## Documentation
@@ -51,8 +51,8 @@ All documents are in [`docs/`](docs/README.md), organised by purpose.
 | Folder | Content |
 |---|---|
 | [`docs/releases/`](docs/releases) | release notes — [VERSION_1.pdf](docs/releases/VERSION_1.pdf) (v1.0: features, protocols, parameters, results) |
-| [`docs/analysis/`](docs/analysis) | [plant identification](docs/analysis/DATA_ANALYSIS_1.pdf) and [v1.0 → v1.2 comparison](docs/analysis/DATA_COMPARISON_v1_v1.2.pdf) (overshoot 172 % → 2 %) |
-| [`docs/guides/`](docs/guides) | [plotter manual](docs/guides/PLOTTER_MANUAL.pdf), [PI tuning](docs/guides/PI_TUNING_EXPLAINED.pdf), [system identification](docs/guides/SYSTEM_ID_EXPLAINED.pdf), [MPC explainer](docs/guides/MPC_EXPLAINED.pdf), [project manual](docs/guides/motor_control_manual.pdf) |
+| [`docs/analysis/`](docs/analysis/README.md) | by controller — [`pi/`](docs/analysis/pi/) (plant ID, feedforward fix), [`mpc/`](docs/analysis/mpc/) (model + five rounds), [`comparisons/`](docs/analysis/comparisons/) (the verdict) |
+| [`docs/guides/`](docs/guides/README.md) | by topic — [`setup/`](docs/guides/setup/) (plotter, pin plan), [`system-id/`](docs/guides/system-id/), [`pi/`](docs/guides/pi/), [`mpc/`](docs/guides/mpc/), [`fuzzy/`](docs/guides/fuzzy/) |
 | [`docs/hardware/`](docs/hardware) | [wiring v1](docs/hardware/wiring_v1.png), command-link block diagram |
 | [CHANGELOG.md](CHANGELOG.md) | version history and versioning policy |
 

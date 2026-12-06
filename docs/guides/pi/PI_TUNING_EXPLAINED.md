@@ -197,7 +197,7 @@ The dead zone is invisible to the linear analysis — it appears as a gain chang
 | File | Content |
 |---|---|
 | `matlab/simulink/param.m` | `Kp = 0.04`, `Ki = 0.20` |
-| `docs/analysis/MODEL_AND_MPC_v2.pdf` | plant identification |
-| `docs/analysis/DATA_COMPARISON_v1_v1.2.pdf` | what the feedforward changed (172 % → 2 %) |
-| `docs/analysis/DATA_COMPARISON_PI_vs_MPC.pdf` | PI vs MPC, five rounds |
+| `docs/analysis/mpc/MODEL_AND_MPC_v2.pdf` | plant identification |
+| `docs/analysis/pi/DATA_COMPARISON_v1_v1.2.pdf` | what the feedforward changed (172 % → 2 %) |
+| `docs/analysis/comparisons/DATA_COMPARISON_PI_vs_MPC.pdf` | PI vs MPC, five rounds |
 | `docs/guides/pi_*.png` | the four plots in this document |
