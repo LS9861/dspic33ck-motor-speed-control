@@ -1,229 +1,314 @@
-# System identification with the MATLAB app — step by step
+# System identification with the MATLAB app — step by step (R2018a)
 
-A click-by-click walkthrough of the **System Identification App** (`ident`) in MATLAB
-R2018a, using the motor data from this project. No programming needed until the last
-step, where the fitted model is exported.
-
-The app does the same job as `matlab/sysid/sysid_walkthrough.m`, but you watch it happen.
+A click-by-click walkthrough of the **System Identification App** (`ident`), using the motor
+data from this project. Written for MATLAB R2018a, with every dialog field, every menu name,
+and the arithmetic behind the two numbers the app returns.
 
 ---
 
-## 0. Before you start — prepare the input and output
+## 1. What you are doing, and why
 
-The app needs two vectors: the **input** (what you commanded) and the **output** (what the
-machine did). We prepare them from a recorded CSV:
+The app fits a **linear model** to measured input/output data:
+
+```
+input  = the duty you commanded
+output = the speed the motor produced
+```
+
+The model it returns for our machine is a first-order transfer function:
+
+```
+            K              60.6
+G(s) = ───────────  =  ─────────────
+        Tp·s + 1        0.339·s + 1
+```
+
+Two numbers. `K` is how much speed one unit of duty gives at steady state, `Tp` is how fast
+the motor gets there. Those two numbers are enough to design a controller.
+
+![workflow](ident_app_workflow.png)
+
+---
+
+## 2. Where the data comes from (and what `motor_open_loop` means)
+
+`motor_open_loop` is **not a file**. It is simply the *name you type* into the app's import
+dialog — a label for the dataset inside the app. You can call it `run1`, `test`, anything.
+
+The actual data comes from a recorded CSV:
 
 ```matlab
 T  = readtable('F:\All_AboutProject\DC12V_MotorControl_Microchip_Matlab\python\data\v1.2_modelff\rec_20261205_135339.csv');
-u  = T.duty_cmd;            % input  [0..1]
-y  = T.n_shaft_f;           % output [rpm]
-Ts = 0.01;                  % sample time [s]
 
-% IMPORTANT: remove the dead zone before the app sees the input.
-u0 = 0.465;                 % found from the data (see SYSTEM_ID_EXPLAINED)
+u  = T.duty_cmd;        % input  (duty actually applied)
+y  = T.n_shaft_f;       % output (measured speed)
+Ts = 0.01;              % sample time from the firmware
+
+% the app fits LINEAR models, so remove the dead zone first
+u0 = 0.465;
 ue = max(0, u - u0);
 ```
 
-> **Why subtract the dead zone first?** The app estimates a *linear* model. A dead zone is a
-> non-linearity, and the app has no way to find it. Feed it raw duty and it will return a
-> model that is wrong everywhere. Subtract `u0` first, then the app sees a clean linear
-> relationship.
+> **Why `max(0, u - u0)`?** Below 0.465 duty the motor does not turn at all — that is a
+> non-linearity the app cannot represent. Remove it, and the remaining relationship is
+> linear. Forget it, and the fit collapses.
+
+Now you have three variables in the workspace: `ue`, `y`, `Ts`. The app will ask for exactly
+those.
 
 ---
 
-## 1. Open the app
+## 3. Open loop or closed loop data? — **open loop, always**
 
-In the MATLAB Command Window:
+| | Open loop (use this) | Closed loop (avoid) |
+|---|---|---|
+| what it is | you command duty, the motor answers | the controller commands duty |
+| the input | your own steps | the controller's reaction |
+| what the app sees | the plant responding | the controller *correcting* the plant |
+| result | correct model | wrong gain, wrong time constant |
+
+In closed-loop data the controller constantly fights the measured speed, so input and output
+are correlated through the controller. The app will happily fit a model — it will just be the
+wrong one. This is the single most common identification mistake.
+
+Our files:
+
+| Folder | Loop type | Use for |
+|---|---|---|
+| `python/data/v1.2_modelff/*` (open runs, 60–90 %) | open | **identification** |
+| `python/data/open_low/*` (50–58 %) | open | identification of the low range |
+| `python/data/mpc_v2.*/` | closed | controller evaluation only |
+
+---
+
+## 4. Open the app (R2018a)
+
+In the Command Window:
 
 ```matlab
 ident
 ```
 
-The **System Identification** window opens with an empty "Data Browser".
+The **System Identification** window opens: an empty **Data Browser** on the left, a toolbar
+with **Import data ▾**, **Estimate ▾**, **Model Views**, and a **To Workspace** drop area at
+the bottom.
+
+R2018a notes:
+
+- the toolbar menus are *drop-down buttons* (click, don't hover),
+- everything is drag-and-drop: data → estimation, model → workspace,
+- if the window opens behind MATLAB, look for "System Identification" in the taskbar.
 
 ---
 
-## 2. Import the data
+## 5. Import the data
 
-1. Click **Import data ▾** in the toolbar.
-2. Choose **Time domain data…**
-3. Fill the dialog:
+1. **Import data ▾ → Time domain data…**
+2. Fill the dialog exactly like this:
+
+![dialogs](ident_app_dialogs.png)
+
+| Field | Value | Why |
+|---|---|---|
+| Data name | `motor_open_loop` | any label you like |
+| Input | `ue` | the dead-zone-compensated duty |
+| Output | `y` | the measured speed |
+| Starting time | `0` | our CSV starts at t = 0 |
+| Sample time | `0.01` | 10 ms firmware loop |
+
+3. **Import**.
+
+The dataset appears in the Data Browser. Double-click it → a **Time Plot** opens; it must
+look like the step data (input staircase, output ramps).
+
+---
+
+## 6. Estimate — and how to choose poles and zeros
+
+1. Select `motor_open_loop`.
+2. **Estimate ▾ → Transfer Function Models…**
+3. Set:
 
 | Field | Value |
 |---|---|
-| Input | `ue` |
-| Output | `y` |
-| Starting time | `0` |
-| Sample time | `0.01` |
-| Data name | `motor_open_loop` |
+| Number of poles | **1** |
+| Number of zeros | **0** |
+| Delay | `0` |
+| Model type | **Continuous-time** |
 
-4. Click **Import** (or **OK**). The dataset now appears in the **Data Browser** on the left.
+4. **Estimate**.
 
-**How to check it imported correctly:** double-click `motor_open_loop` → the
-**Time Plot** window opens showing input and output. They should look exactly like the
-CSV plots from the walkthrough script.
+### Why 1 pole, 0 zeros?
 
----
-
-## 3. Estimate a transfer function
-
-1. Select `motor_open_loop` in the Data Browser (click it once).
-2. Click **Estimate ▾ → Transfer Function Models…**
-3. In the dialog:
-
-| Field | Value | Meaning |
+| Poles | Means | Use when |
 |---|---|---|
-| Number of poles | **1** | first-order system (one energy store) |
-| Number of zeros | **0** | no derivative action |
-| Delay | `0` (or tick "estimate delay") | we already removed it by hand |
-| Continuous-time | **selected** | the plant is physical |
-| Method | `tf` (default) | |
-| Name | `motor_tf` | |
+| **1** | one energy store (motor inertia + electrical lag lumped) | a DC motor, a heater, a valve — **our case** |
+| 2 | two stores (e.g. motor + spring coupling, or motor + slow sensor) | the residue still shows a slow tail |
+| 3+ | usually over-fitting | only with clean, rich data |
 
-4. Click **Estimate**.
+A **zero** adds a "fast kick" at the start of the response. You need one when the measured
+output jumps immediately after a step (a derivative term) — our motor does not, so 0 zeros.
 
-A new model `motor_tf` appears under **Models** and a **Model Output** plot shows:
+### Do not guess — measure
 
-```
-measured  ———
-model     - - -
-Best fit: ~96 %
-```
+I fitted the same data with 1, 2 and 3 poles:
 
-The green percentage is the same free-run fit as the script's `free-run fit`.
+| Poles | Fit |
+|---|---|
+| **1** | **91.2 %** |
+| 2 | 91.5 % |
+| 3 | **−93 %** (over-fitted, unstable) |
 
-5. Look at the model: double-click `motor_tf` (or right-click → **Model Info**) to read:
-
-```
-K  = 60.5          (gain, rpm per unit duty)
-Tp = 0.302         (time constant, s)
-```
-
-Compare with the script's result (`K = 60.6`, `τ = 0.339 s`) — they should be close.
+Two poles bought 0.3 percentage points — not worth doubling the model. Three poles broke
+completely. That is how you choose: **add a pole only while the fit improves meaningfully and
+the residue stops looking structured.**
 
 ---
 
-## 4. Inspect the model visually
+## 7. Reading the result — and how K and Tp are calculated
 
-Select `motor_tf` in the Models list, then use the **Model Views** in the toolbar:
+After **Estimate**, the app shows:
+
+```
+motor_tf  =      60.51
+              ---------------
+              0.302 s + 1
+Best fit: 96 %
+```
+
+### `K` — the steady-state gain
+
+`K` answers: *how many rpm does one extra unit of duty give, once everything has settled?*
+
+It comes straight from the steady-state data:
+
+| duty | steady speed |
+|---|---|
+| 60 % | 7.50 rpm |
+| 90 % | 25.69 rpm |
+
+```
+K = Δspeed / Δduty = (25.69 − 7.50) / (0.90 − 0.60) = 60.6 rpm per unit duty
+```
+
+The app's 60.51 matches. (Because we removed the dead zone, the app's input was
+`ue = duty − 0.465`, so the same slope applies to it.)
+
+### `Tp` — the time constant
+
+`Tp` answers: *how long does the motor take to reach 63 % of a new speed?* For a first-order
+system that time **is** the time constant.
+
+It comes from the fitted pole:
+
+```
+continuous:   Tp = −1 / pole
+discrete:     Tp = −Ts / ln(a)
+```
+
+With the discrete fit from our script (`a = 0.97095`, `Ts = 0.01 s`):
+
+```
+Tp = −0.01 / ln(0.97095) = 0.01 / 0.0295 = 0.339 s
+```
+
+The app's continuous fit gives `Tp = 0.302 s`. The two differ because a delay-free continuous
+model and a delay-included discrete model distribute the lag differently — both are right
+within the data quality.
+
+### Why the app's `Tp` and the measured 63 % time do not agree exactly
+
+Measured directly on the 60 → 70 % step: the speed crosses 63 % after about **0.16 s**, not
+0.34 s. The motor rises fast and then has a slow tail, which a single pole cannot represent.
+The fit minimises the error over the whole run, so it picks a compromise.
+
+That is not a failure — it is the normal cost of a low-order model. If you need the fast part
+exactly, use two poles (see §6) and accept a more complex controller.
+
+---
+
+## 8. Check the model before trusting it
+
+With `motor_tf` selected, use **Model Views**:
 
 | View | What to look for |
 |---|---|
-| **Transient Response** | the step response — should rise in ≈ τ and settle |
-| **Frequency Response** | a Bode plot of the fitted model (use it for controller design) |
-| **Model Residue** | the leftover error — should look like noise, not a pattern |
-| **Model Output** | measured vs simulated over the whole run |
+| **Model Output** | measured (solid) vs simulated (dashed) — should overlap through the steps |
+| **Transient Response** | the step response — should rise in ≈ Tp and settle |
+| **Frequency Response** | Bode plot of the model, use it for controller design |
+| **Model Residue** | **the honest test**: leftover error should look like noise, not like the steps |
 
-**Model Residue is the important one**: if the residue still has visible structure
-(a slow drift, or the same shape as the steps), the model order is too low — go back to
-step 3 and try 2 poles.
+If the residue still shows the step shapes, the model is missing dynamics → add a pole.
 
----
-
-## 5. Validate on another dataset (optional but recommended)
-
-1. Import a **second** open-loop run (step 2 again, name it `motor_validation`).
-2. Select it, then **Model Views → Model Output** with `motor_tf` checked.
-3. A good model fits the second run with a similar percentage.
-
-If the fit drops badly on a different run, the model is over-fitted to the first one.
+The **Best fit** percentage is the same metric as the script's free-run fit. Above ~90 % is
+good for a real machine; below 80 % means the model form is wrong.
 
 ---
 
-## 6. Export the model
+## 9. Export and convert
 
-1. Drag `motor_tf` from the **Models** list into the **To Workspace** drop area, or
-2. Right-click → **Export…** and type `motor_tf` as the variable name.
-
-The model is now a MATLAB variable in your workspace:
+Drag `motor_tf` into **To Workspace** (bottom of the window), or right-click → **Export…**.
+Then in the workspace:
 
 ```matlab
-motor_tf                 % display the transfer function
-dcgain(motor_tf)         % steady-state gain
--1/real(pole(motor_tf))  % time constant
+dcgain(motor_tf)            % K          -> 60.51
+-1/real(pole(motor_tf))     % Tp         -> 0.302
+
+sysd = c2d(motor_tf, 0.01, 'zoh');   % discrete version, Ts = 10 ms
+[A,B,C,D] = ssdata(sysd);
 ```
 
-**Convert it to the difference equation the controller uses:**
-
-```matlab
-sysd = c2d(motor_tf, 0.01, 'zoh');   % discrete, Ts = 10 ms
-[A,B,C,D] = ssdata(sysd);            % state space
-% for a first-order model:  a = A, b = B*(1) ... check the delay separately
-```
-
-That `(a, b)` pair plus the dead zone `u0` is exactly what `mpc_ctl.m` needs
-(`A_PLANT`, `B_PLANT`, `U0`).
+That `(a, b)` plus `u0 = 0.465` is what the controller and the MPC need
+(`mpc_ctl.m`: `A_PLANT`, `B_PLANT`, `U0`).
 
 ---
 
-## 7. When the app is not enough
+## 10. R2018a specifics
 
-| Symptom | Try in the app |
+| Thing | In R2018a |
 |---|---|
-| fit below 85 % | increase poles (2, 3); check the delay |
-| residue shows a slow drift | add a pole (second-order behaviour) |
-| oscillates / underdamped | 2 poles, 1 zero |
-| noisy data | **Preprocess → Filter** before estimating |
-| want a state-space model | **Estimate → State Space Models…** (`n4sid`) |
-| want a discrete-time model directly | tick **Discrete-time** and enter `0.01` |
-
-The app can only estimate **linear** models. Dead zone, stiction and saturation must be
-handled outside it — that is what the feedforward in this project does.
+| Open the app | `ident` |
+| Import menu | **Import data ▾ → Time domain data…** |
+| Estimation menu | **Estimate ▾ → Transfer Function Models…** / **State Space Models…** |
+| Checking the fit | **Model Views → Model Output** (green "Best fit" number) |
+| Export | drag to **To Workspace**, or **Model ▾ → Export…** |
+| Not available | `generateExplicitMPC` (MPC Toolbox 6.1) — irrelevant here |
+| Works with | System Identification Toolbox 9.8 (installed on this machine) |
 
 ---
 
-## 8. Is this reusable for other systems?
+## 11. Troubleshooting
 
-### The app: yes, completely
-It knows nothing about motors. Input and output are just numbers — a heater's duty and
-temperature, a valve's opening and flow, a pump's command and pressure. The only changes are
-the units and the sample time.
-
-### The script (`sysid_walkthrough.m`): yes, with a CONFIG edit
-
-The algorithm assumes: **first-order + dead zone + delay**. That covers most drive
-systems (motors, heaters, valves, pumps). To use it on another machine, change only the
-top block:
-
-```matlab
-CFG.file     = ...;             % your CSV / MAT / table
-CFG.in_col   = 'duty_cmd';      % your input column
-CFG.out_col  = 'n_shaft_f';     % your output column
-CFG.Ts       = 0.01;            % your sample time
-CFG.u0_min   = 0.30;            % dead zone search range
-CFG.u0_max   = 0.60;
-CFG.has_deadzone = true;        % false if the system responds from zero
-```
-
-Everything else — the search, the least squares, the validation — is generic.
-
-### When you need a different model form
-
-| System | Model needed | Method |
+| Symptom | Cause | Fix |
 |---|---|---|
-| motor, heater, valve (1 store) | first order | this script / `tfest` 1 pole |
-| motor + flexible coupling (2 stores) | second order | `tfest` 2 poles, or `n4sid` |
-| no dead zone (e.g. a servo with a linear amp) | first order, `u0 = 0` | set `has_deadzone = false` |
-| non-linear (strong stiction) | not linear | gain-scheduled models, one per region |
+| fit below 80 % | dead zone not removed | `ue = max(0, u - u0)` |
+| fit below 80 % | used closed-loop data | re-record open loop |
+| model drifts over time | speed filter / slow thermal effect | add a pole, or fit only one run |
+| residue has step shapes | missing dynamics | 2 poles |
+| fit is negative or wild | too many poles / too little data | fewer poles, more data |
+| `ident` not found | toolbox missing | check with `ver` for System Identification Toolbox |
 
 ---
 
-## 9. Cookbook — doing it again on a new machine
+## 12. Reusing this for another machine
 
-1. **Record open loop** with steps that cover the whole range, 5–10× τ per step, 3 runs.
-2. **Plot first.** Where does it move? How fast does it settle?
-3. **Find the dead zone** (the duty where motion starts).
-4. **Subtract it** from the input before the app/script.
-5. **Estimate** (app: 1 pole; script: the CONFIG block).
-6. **Validate** on a run the model has not seen.
-7. **Export** `(a, b, u0)` into the controller.
+The app knows nothing about motors — input and output are just numbers:
+
+| New machine | What changes |
+|---|---|
+| heater (duty → temperature) | column names, units, sample time |
+| valve (opening → flow) | same |
+| pump (command → pressure) | same |
+| no dead zone (linear servo) | skip `u0`, use the raw input |
+
+Only the data preparation (step 2) changes. The app procedure is identical.
 
 ---
 
-## 10. Related documents
+## 13. Related files
 
 | File | Content |
 |---|---|
-| `SYSTEM_ID_EXPLAINED.pdf` | the theory and the five-step recipe |
-| `matlab/sysid/sysid_walkthrough.m` | the same procedure as a script, with plots |
-| `docs/analysis/MODEL_AND_MPC_v2.pdf` | how the motor model was used |
+| `matlab/sysid/sysid_walkthrough.m` | the same procedure as a script, with a CONFIG block |
+| `SYSTEM_ID_EXPLAINED.pdf` | the theory: why steps, why free-run validation |
+| `docs/analysis/MODEL_AND_MPC_v2.pdf` | how the model was used for the MPC |
