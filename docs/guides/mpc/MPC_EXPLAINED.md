@@ -229,7 +229,7 @@ Full evidence: `docs/analysis/comparisons/DATA_COMPARISON_PI_vs_MPC.pdf` (13 pag
 
 | File | What |
 |---|---|
-| `matlab/simulink/mpc_ctl.m` | the controller: matrices, QP, trim, constraints |
+| `matlab/controllers/mpc/mpc_ctl.m` | the controller: matrices, QP, trim, constraints |
 | `docs/analysis/mpc/MODEL_AND_MPC_v2.pdf` | the identification and the design |
 | `docs/analysis/comparisons/DATA_COMPARISON_PI_vs_MPC.pdf` | the five measured rounds |
 | `python/data/mpc_v2.*/` | the raw data behind every number here |

@@ -18,6 +18,6 @@ Everything about the MPC branch of this project.
 condensed QP, Np = 25, Nc = 5, offset-free integral trim, duty and current constraints
 ```
 
-Controller: `../../../matlab/simulink/mpc_ctl.m`
+Controller: `../../../matlab/controllers/mpc/mpc_ctl.m`
 Guide: `../../guides/mpc/MPC_EXPLAINED.pdf`
 Recorded data: `../../../python/data/mpc_v2.0/` … `mpc_v2.4/`, `open_low/`

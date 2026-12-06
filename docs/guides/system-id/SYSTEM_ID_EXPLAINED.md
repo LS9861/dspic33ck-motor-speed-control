@@ -225,5 +225,5 @@ x[k+1] = 0.97382 · x[k] + 1.65916 · (u[k−2] − 0.475)
 free-run fit ≈ 96.3 % (high speed), 76 % at stiction
 ```
 
-Scripts: `python/data/` (raw), `matlab/simulink/mpc_ctl.m` (model use),
+Scripts: `python/data/` (raw), `matlab/controllers/mpc/mpc_ctl.m` (model use),
 `docs/analysis/mpc/MODEL_AND_MPC_v2.pdf` (the full study).

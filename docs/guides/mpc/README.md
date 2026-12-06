@@ -13,5 +13,5 @@
 Np = 25, Nc = 5, Q = 1, R = 0.05, rate limit 0.05, plus an integral trim
 ```
 
-Controller: `../../../matlab/simulink/mpc_ctl.m`
+Controller: `../../../matlab/controllers/mpc/mpc_ctl.m`
 Results: `../../analysis/mpc/` and `../../analysis/comparisons/`.

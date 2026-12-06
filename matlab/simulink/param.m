@@ -50,3 +50,6 @@ CommChk_FltDebT_P.DataType = 'single';
 
 CommChk_RstT_P = Simulink.Parameter(5); % seconds of communication monitoring
 CommChk_RstT_P.DataType = 'single';
+
+% legacy name still referenced by the ModeCtrl chart in both models
+CommChk_T_P = CommChk_FltDebT_P;

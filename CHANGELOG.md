@@ -29,7 +29,7 @@ measured on the same profiles; the PI won 3 of 4 performance metrics and is far 
 ### Added
 - **Plant identification** from measured step data: first-order + dead zone + delay, fit 96.9 %
   (`docs/analysis/MODEL_AND_MPC_v2.pdf`).
-- **MPC controller** (`matlab/simulink/mpc_ctl.m`): condensed QP, projected-gradient solver
+- **MPC controller** (`matlab/controllers/mpc/mpc_ctl.m`): condensed QP, projected-gradient solver
   (codegen-safe), offset-free integral trim, optional current constraint, rate limits.
 - **Two models**: `ctrl_12Vmotor_PI.slx` (production) and `ctrl_12Vmotor_MPC.slx` (research),
   replacing the old `PWM_LED_Dimming.slx`.

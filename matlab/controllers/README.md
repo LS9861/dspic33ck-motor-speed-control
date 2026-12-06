@@ -1,28 +1,41 @@
 # Controllers
 
-Experimental controller implementations live here, one folder per controller.
+One folder per controller. **Code only** — the Simulink models and the shared parameters stay
+in `matlab/simulink/`.
 
 ```
-controllers/
-├── pi/               baseline PI + feedforward (currently embedded in matlab/simulink/ctrl_12Vmotor_PI.slx (or ctrl_12Vmotor_MPC.slx))
-├── mpc/              explicit MPC (planned, v2.x)
-└── nn/               small neural-network controller (planned, v2.x)
+matlab/
+├── simulink/            models + shared parameters + driver code
+│   ├── ctrl_12Vmotor_PI.slx
+│   ├── ctrl_12Vmotor_MPC.slx
+│   ├── param.m          gains, limits, timing  (shared by every model)
+│   ├── statusword.m     DTC block used by both models
+│   └── ina228.c/.h      I2C driver
+│
+└── controllers/         one folder per controller
+    ├── pi/              the PI (implemented inside the model) + this note
+    ├── mpc/             mpc_ctl.m — the QP controller
+    └── fuzzy/           motor_fuzzy.fis + the builder script
 ```
 
-## Rules for a new controller
+## Why this split
 
-To keep the comparison fair, every controller must:
-
-1. consume the same inputs: `n_ref`, `n_shaft_f`, `err`, `en`, `man`;
-2. produce a duty command in `0.0 … 0.9`;
-3. run at the same sample time (`T_sample = 0.01 s`);
-4. be selectable from the plotter without changing the protocol (mode/flags byte);
-5. be documented with: structure, parameters, tuning method, and measured step response.
-
-## Versioning
-
-| Change | Version bump |
+| Lives in | Why |
 |---|---|
-| new controller variant added | MINOR if it reuses the PI architecture, MAJOR if the structure changes |
-| parameter tuning only | MINOR |
-| protocol / pin change | MAJOR |
+| `matlab/simulink/` | anything the models need to build: `param.m`, block sources, models |
+| `matlab/controllers/<name>/` | the controller's own logic, its parameters, its design files |
+
+The models never *read* these folders — the MATLAB Function blocks carry their own copy of the
+code. The folders are the **source of truth** you edit, then paste into the block (or sync with
+a short script).
+
+## Status
+
+| Controller | File | In a model? |
+|---|---|---|
+| PI | `pi/README.md` (gains in `param.m`) | ✅ `ctrl_12Vmotor_PI.slx` |
+| MPC | `mpc/mpc_ctl.m` | ✅ `ctrl_12Vmotor_MPC.slx` |
+| Fuzzy | `fuzzy/motor_fuzzy.fis` | ⬜ designed, not yet integrated |
+| NN | — | ⬜ not started |
+
+Measured results: `docs/analysis/`. Guides: `docs/guides/`.

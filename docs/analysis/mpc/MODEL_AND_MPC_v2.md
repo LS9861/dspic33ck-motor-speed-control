@@ -105,7 +105,7 @@ function only evaluates `H`, `F` products, applies the constraints, and iterates
 
 ### 4.1 Solver implementation — validated
 
-`matlab/simulink/mpc_ctl.m` is the controller, written for a MATLAB Function block
+`matlab/controllers/mpc/mpc_ctl.m` is the controller, written for a MATLAB Function block
 (`%#codegen`, fixed-size arrays, no file access):
 
 ```matlab
