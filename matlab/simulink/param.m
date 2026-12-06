@@ -1,5 +1,5 @@
 %% parameters list for the DC motor and controller
-% Auther: Lokendra Samba
+% Author: Lokendra Samba
 % Matlab2018a
 %% Parameters list
 Ts_base = 0.001;   % fixed step size
@@ -30,6 +30,23 @@ mot_OC_Prot_T_P = Simulink.Parameter(0.5); % time [s] over-current protection be
 mot_OC_Prot_T_P.DataType = 'single';
 
 
+%% over Voltage monitoring param
+mot_Volt_Min_P = Simulink.Parameter(11); % Motor ideal current mA
+mot_Volt_Min_P.DataType = 'single';
+
+mot_Volt_Nor_P = Simulink.Parameter(12); % motor normal operation current
+mot_Volt_Nor_P.DataType = 'single';
+
+mot_Volt_flt_P = Simulink.Parameter(14.5); % motor short circuit current
+mot_Volt_flt_P.DataType = 'single';
+
+mot_OV_Prot_T_P = Simulink.Parameter(0.5); % time [s] over-current protection before hard stop
+mot_OV_Prot_T_P.DataType = 'single';
+
+
 %% Communication check
-CommChk_T_P = Simulink.Parameter(20); % seconds of communication monitoring
-CommChk_T_P.DataType = 'single';
+CommChk_FltDebT_P = Simulink.Parameter(20); % seconds of communication monitoring
+CommChk_FltDebT_P.DataType = 'single';
+
+CommChk_RstT_P = Simulink.Parameter(5); % seconds of communication monitoring
+CommChk_RstT_P.DataType = 'single';
