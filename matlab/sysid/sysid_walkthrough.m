@@ -15,21 +15,41 @@
 
 clear; clc; close all;
 
+%% ===================== CONFIG - change this for another system =========
+% This is the ONLY part that changes from one machine to another.
+CFG.project  = 'F:\All_AboutProject\DC12V_MotorControl_Microchip_Matlab';
+CFG.file     = fullfile(CFG.project, 'python', 'data', 'v1.2_modelff', 'rec_20261205_135339.csv');
+
+CFG.in_col   = 'duty_cmd';      % column holding the input  (command)
+CFG.out_col  = 'n_shaft_f';     % column holding the output (measurement)
+CFG.seg_col  = 'segment';       % column marking the step number ('' if none)
+
+CFG.Ts       = 0.01;            % sample time [s]
+CFG.u0_min   = 0.30;            % dead-zone search range
+CFG.u0_max   = 0.60;
+CFG.u0_step  = 0.0025;
+CFG.d_max    = 6;               % max delay to search [samples]
+CFG.has_deadzone = true;        % false for systems that respond from zero
+% =======================================================================
+
 %% 0. Which run to use -----------------------------------------------------
 % An OPEN-LOOP run: the duty is applied directly, no controller in the way.
 % Pick any file from python/data/open_low/ or the open runs.
-proj = 'F:\All_AboutProject\DC12V_MotorControl_Microchip_Matlab';
-csv  = fullfile(proj, 'python', 'data', 'v1.2_modelff', 'rec_20261205_135339.csv');
+csv = CFG.file;
 
 fprintf('File: %s\n', csv);
 
 %% 1. Load ----------------------------------------------------------------
 T = readtable(csv);
-t = T.t_s;              % time [s]
-u = T.duty_cmd;         % duty actually applied [0..1]
-y = T.n_shaft_f;        % measured speed [rpm]
+t = T.(find_time_column(T));     % time [s]
+u = T.(CFG.in_col);              % input  (command)
+y = T.(CFG.out_col);             % output (measurement)
 
-Ts = 0.01;              % the firmware samples every 10 ms
+Ts = CFG.Ts;
+if CFG.has_deadzone == false
+    CFG.u0_min = 0.0;
+    CFG.u0_max = 0.0;
+end
 fprintf('rows: %d   duration: %.1f s   sample time: %.0f ms\n', ...
         height(T), t(end), Ts*1000);
 
@@ -50,9 +70,9 @@ ylabel('speed [rpm]'); xlabel('time [s]');
 title('Output: how the motor answered');
 
 fprintf('\n--- segments in this run ---\n');
-segs = unique(T.segment);
+segs = unique(T.(CFG.seg_col));
 for k = 1:numel(segs)
-    d = T(T.segment == segs(k), :);
+    d = T(T.(CFG.seg_col) == segs(k), :);
     if height(d) < 20, continue; end
     tail = d(d.t_s >= d.t_s(end) - 1.5, :);
     intent = d.target(1);          % the duty the profile asked for
@@ -67,7 +87,7 @@ end
 
 steady_u = []; steady_y = [];
 for k = 1:numel(segs)
-    d = T(T.segment == segs(k), :);
+    d = T(T.(CFG.seg_col) == segs(k), :);
     if height(d) < 20, continue; end
     tail = d(d.t_s >= d.t_s(end) - 1.5, :);
     steady_u(end+1) = mean(tail.duty_cmd);
@@ -97,11 +117,11 @@ title('Steady-state map: duty vs speed');
 % keep the one with the smallest prediction error.
 
 best = struct('err', inf);
-for u0 = 0.40:0.0025:0.56
-    for d = 0:6
+for u0 = CFG.u0_min:CFG.u0_step:CFG.u0_max
+    for d = 0:CFG.d_max
         A = []; Y = [];
         for k = 1:numel(segs)
-            run = T(T.segment == segs(k), :);
+            run = T(T.(CFG.seg_col) == segs(k), :);
             if height(run) < 30, continue; end
             uu = run.duty_cmd;  yy = run.n_shaft_f;
             ue = max(0, uu - u0);
@@ -184,3 +204,17 @@ fprintf('\n--- next ---\n');
 fprintf('1. Repeat with 2-3 runs and average the parameters.\n');
 fprintf('2. Put (a, b, u0) into the controller / MPC.\n');
 fprintf('3. Record again and compare against the model (fit should stay ~95%%).\n');
+
+% ------------------------------------------------------------------------
+function name = find_time_column(T)
+% Return the first column that looks like a time vector.
+names = T.Properties.VariableNames;
+cand = {'t_s', 'time', 'Time', 't', 'T'};
+for k = 1:numel(cand)
+    if any(strcmp(names, cand{k}))
+        name = cand{k};
+        return
+    end
+end
+error('no time column found - add it to CFG');
+end

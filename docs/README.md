@@ -38,6 +38,7 @@ Raw measurements live outside `docs/`, in `python/data/<version>/`.
 |---|---|
 | `PI_TUNING_EXPLAINED.pdf` | how the PI gains were found: the plant, Kp/Ki rules, Bode, root locus, step response |
 | `SYSTEM_ID_EXPLAINED.pdf` | how the plant model was identified, and how to repeat it |
+| `IDENT_TOOL_APP.pdf` | step-by-step walkthrough of the System Identification app (`ident`) |
 | `MPC_EXPLAINED.pdf` | what MPC is, every parameter, and when it is worth it |
 | `PLOTTER_MANUAL.pdf` | starting the plotter, every control (Run/Stop, Manual, ref, duty, profiles), all telemetry channels, expected values, troubleshooting |
 | `motor_control_manual.pdf` | project manual |
