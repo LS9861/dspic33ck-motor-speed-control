@@ -21,6 +21,48 @@ Every release gets:
 
 ---
 
+## [v1.4] — 2026-12-07
+
+**The fuzzy controller joined the bench.** 25 rules, two inputs, fuzzy-PI accumulator — it
+matched the PI on accuracy and settles 2–3× faster, at 3× the design effort.
+
+### Added
+- **Fuzzy controller** designed (`matlab/controllers/fuzzy/motor_fuzzy.fis`): 2 inputs
+  (`e`, `de`), 5 membership functions each, 25 diagonal rules, output Δu.
+- **`ctrl_12Vmotor_Fuzzy.slx`** — the controller wired into a model: error/derivative chain,
+  input clamps, FIS block, ×0.05 gain, accumulator, feedforward, duty clamp.
+- **`FUZZY_BLOCKS.pdf`** — block-by-block reference with every parameter and its purpose.
+- **`FUZZY_APP.pdf`** — the design and the Fuzzy Logic Designer walkthrough.
+- **`DATA_COMPARISON_PI_vs_FUZZY.pdf`** — the measured result and the three-bug story.
+- **Modified telemetry** for the debug session: channel 3 = controller output before the clamp,
+  channel 8 = the fuzzy accumulator (`u_acc`).
+- Fuzzy data: `python/data/fuzzy_v1.0/` (final) and `fuzzy_dev/` (the 11 development runs).
+
+### Fixed (in order, each a different symptom)
+1. **Whole model dead** (no manual, no state machine) — the FIS was generated in `double` with
+   101 output samples and overran the 10 ms task. → `single`, 21 samples.
+2. **Speed runaway, duty pinned** — an error beyond the FIS universe gave zero memberships,
+   so **no rule fired**; the generated code does not clip out-of-range inputs (MATLAB's
+   `evalfis` does). → saturation blocks on both inputs.
+3. **±5…13 rpm limit cycle** — loop gain too high for the filtered, delayed speed feedback.
+   → Δu gain 0.1, then 0.05.
+
+### Measured outcome
+
+| | PI | MPC | Fuzzy |
+|---|---|---|---|
+| Overshoot 0→5 rpm | 2.0 % | 7.3 % | **0.0 %** |
+| Settling | 0.74 s | 1.0 s | **0.26–0.39 s** |
+| RMS | **6.26** | 6.58 | 6.40 |
+| Steady error | 0.063 rpm | **0.048** | ~0.06 rpm |
+
+### Known issues
+- `e_n` and `err` telemetry channels are unreliable — they have been remapped for debugging.
+- The fuzzy takes the **raw** reference while the PI follows the ramp (re-measure planned).
+- No command timeout; no over-current protection.
+
+---
+
 ## [v1.3] — 2026-12-05
 
 **Controller verdict: the PI stays.** The MPC was implemented, tuned through five variants and

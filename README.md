@@ -13,36 +13,42 @@ machine and the same test profiles**:
 | PI + dead-zone feedforward + reference ramp | **implemented — reference controller** |
 | Model-based feedforward (from measured plant) | **implemented** (v1.2) |
 | Explicit MPC (condensed QP, current constraint) | **implemented and measured** (v2.0–v2.4) |
+| Fuzzy (25 rules, 2 inputs, fuzzy-PI accumulator) | **implemented and measured** (v1.0) |
 | Small neural-network controller | not started |
 
 Everything needed for a fair comparison is already in place: identical command/telemetry
 protocol, 10 ms control loop, 100 Hz logging, and an error channel streamed to the plotter.
 
-## Result: the PI wins
+## Result: the PI wins on balance, the fuzzy wins on speed
 
-Five MPC variants were built, tuned and measured against the PI on the same profiles:
+Three controllers, built and measured on the same profile, same metrics:
 
-| | PI v1.2 | Best MPC (v2.2) |
-|---|---|---|
-| Overshoot, 0 → 5 rpm | **2.0 %** | 7.3 % |
-| Settling time | **0.74 s** | 1.0 s |
-| RMS tracking | **6.26 rpm** | 6.58 rpm |
-| Steady-state error | 0.063 rpm | **0.048 rpm** |
-| Tuning effort / transparency | **4 parameters** | QP + matrices + trim |
+| | PI v1.2 | Best MPC (v2.2) | Fuzzy v1.0 |
+|---|---|---|---|
+| Overshoot, 0 → 5 rpm | 2.0 % | 7.3 % | **0.0 %** |
+| Settling time | 0.74 s | 1.0 s | **0.26–0.39 s** * |
+| RMS tracking | **6.26 rpm** | 6.58 rpm | 6.40 rpm |
+| Steady-state error | 0.063 rpm | **0.048 rpm** | ~0.06 rpm |
+| Steady ripple | **0.05 rpm** | — | 0.20 rpm |
+| Tuning effort | **4 parameters** | QP + matrices + trim | 25 rules + 3 bug fixes |
 
-**Why:** the PI carries a model-based feedforward *and* an integrator. Every MPC needed the
-integrator added back (the "trim") to remove steady-state offset, and a better-fitting model
-made the closed-loop response *worse* — fit quality and control quality are different objectives.
+\* the fuzzy takes the **raw** reference while the PI follows the +5 rpm/s ramp — the settling
+gap is therefore partly the reference shaping, not only the controller. A like-for-like run
+(ramp removed from the PI) is the next planned experiment.
 
-**Honest scope:** this is a single-input speed loop on one geared motor. MPC keeps a genuine
-advantage for hard constraints (current, voltage), multi-variable objectives and predictable
-disturbances — see the current-constraint experiment in the comparison document, where the MPC
-held the limit but could not capture the inrush.
+**Why the PI still wins overall:** it is the simplest, the smoothest in steady state, and it
+never needed any of the three failure modes the fuzzy and MPC both hit. **Why the fuzzy is
+interesting:** it reaches the target 2–3× faster with the same accuracy, at 3× the design effort.
 
-Full evidence: [`docs/analysis/comparisons/DATA_COMPARISON_PI_vs_MPC.pdf`](docs/analysis/comparisons/DATA_COMPARISON_PI_vs_MPC.pdf)
-(13 pages, five rounds) and the tutorial
-[`docs/guides/mpc/MPC_EXPLAINED.pdf`](docs/guides/mpc/MPC_EXPLAINED.pdf) (what MPC is, every parameter,
-and how to decide whether it is worth it).
+**The recurring finding:** every model-based controller spent most of its authority in the
+**feedforward** — the fuzzy's accumulator stays within ±0.03 of the feedforward duty at every
+setpoint. The valuable part was the measured plant model, not the clever controller on top.
+
+Full evidence:
+[PI vs MPC](docs/analysis/comparisons/DATA_COMPARISON_PI_vs_MPC.pdf) (13 pages, five rounds),
+[PI vs fuzzy](docs/analysis/comparisons/DATA_COMPARISON_PI_vs_FUZZY.pdf) (4 pages, three bugs),
+and the tutorials [MPC explained](docs/guides/mpc/MPC_EXPLAINED.pdf) /
+[fuzzy blocks](docs/guides/fuzzy/FUZZY_BLOCKS.pdf).
 
 ## Documentation
 
@@ -51,8 +57,8 @@ All documents are in [`docs/`](docs/README.md), organised by purpose.
 | Folder | Content |
 |---|---|
 | [`docs/releases/`](docs/releases) | release notes — [VERSION_1.pdf](docs/releases/VERSION_1.pdf) (v1.0: features, protocols, parameters, results) |
-| [`docs/analysis/`](docs/analysis/README.md) | by controller — [`pi/`](docs/analysis/pi/) (plant ID, feedforward fix), [`mpc/`](docs/analysis/mpc/) (model + five rounds), [`comparisons/`](docs/analysis/comparisons/) (the verdict) |
-| [`docs/guides/`](docs/guides/README.md) | by topic — [`setup/`](docs/guides/setup/) (plotter, pin plan), [`system-id/`](docs/guides/system-id/), [`pi/`](docs/guides/pi/), [`mpc/`](docs/guides/mpc/), [`fuzzy/`](docs/guides/fuzzy/) |
+| [`docs/analysis/`](docs/analysis/README.md) | by controller — [`pi/`](docs/analysis/pi/) (plant ID, feedforward fix), [`mpc/`](docs/analysis/mpc/) (model + five rounds), [`fuzzy/`](docs/analysis/fuzzy/), [`comparisons/`](docs/analysis/comparisons/) (**the verdicts**) |
+| [`docs/guides/`](docs/guides/README.md) | by topic — [`setup/`](docs/guides/setup/) (plotter, pin plan), [`system-id/`](docs/guides/system-id/), [`pi/`](docs/guides/pi/), [`mpc/`](docs/guides/mpc/), [`fuzzy/`](docs/guides/fuzzy/) (design + **block reference**) |
 | [`docs/hardware/`](docs/hardware) | [wiring v1](docs/hardware/wiring_v1.png), command-link block diagram |
 | [CHANGELOG.md](CHANGELOG.md) | version history and versioning policy |
 
@@ -65,7 +71,7 @@ All documents are in [`docs/`](docs/README.md), organised by purpose.
  +-----------------------+   UART1 115200   +--------------------------+   PWM    +---------+
  | plot_signals.py       | ----------------> | command decoder          | -------> | L298N   | ---> Motor
  |  - live telemetry     | <---------------- | 6-byte frame, 20 Hz      |          | ENA=RB14|      JGA25-370
- |  - Run/Stop, duty,    |   19-byte frame   | speed PI + feedforward   |   IN1/2  |         |
+ |  - Run/Stop, duty,    |   23-byte frame   | PI / MPC / fuzzy         |   IN1/2  |         |
  |    rpm reference      |   100 Hz          | QEI speed measurement    | -------> | RD1/RD8 |
  +-----------------------+                   +--------------------------+          +---------+
                                                           ^
@@ -181,12 +187,18 @@ feedforward term is required; a plain PI winds up during standstill and overshoo
 .
 ├── matlab/
 │   ├── simulink/
-│   │   ├── ctrl_12Vmotor_PI.slx    PI controller model (production)
-│   │   ├── ctrl_12Vmotor_MPC.slx   MPC controller model (research)
-│   │   ├── mpc_ctl.m               the MPC: matrices, QP solver, trim, constraints
-│   │   ├── param.m                 controller / timing parameters
-│   │   └── statusword.m           DTC block used by both models
-│   └── controllers/               one folder per controller variant (pi, mpc, nn …)
+│   │   ├── ctrl_12Vmotor_PI.slx     PI controller model (production)
+│   │   ├── ctrl_12Vmotor_MPC.slx    MPC controller model (research)
+│   │   ├── ctrl_12Vmotor_Fuzzy.slx  fuzzy controller model (research)
+│   │   ├── param.m                  controller / timing parameters
+│   │   └── statusword.m             DTC block used by all models
+│   ├── controllers/                 one folder per controller
+│   │   ├── pi/                      gains documented (implemented inside the model)
+│   │   ├── mpc/mpc_ctl.m            the QP controller
+│   │   └── fuzzy/                   motor_fuzzy.fis, fuzzy_init.m, builder, loop sim
+│   ├── archive/ina228/              unused dsPIC I2C driver (not compiled)
+│   ├── data/                        .mat design files
+│   └── sysid/                       identification walkthrough scripts
 ├── python/
 │   ├── plot_signals.py            live plotter, command panel, CSV logging
 │   ├── encoder_cal.py             QEI counts-per-revolution calibration
