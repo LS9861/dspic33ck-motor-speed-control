@@ -185,7 +185,7 @@ feedforward term is required; a plain PI winds up during standstill and overshoo
 │   │   ├── ctrl_12Vmotor_MPC.slx   MPC controller model (research)
 │   │   ├── mpc_ctl.m               the MPC: matrices, QP solver, trim, constraints
 │   │   ├── param.m                 controller / timing parameters
-│   │   └── ina228.c / ina228.h     polled I2C driver (compiled, currently unused)
+│   │   └── statusword.m           DTC block used by both models
 │   └── controllers/               one folder per controller variant (pi, mpc, nn …)
 ├── python/
 │   ├── plot_signals.py            live plotter, command panel, CSV logging
