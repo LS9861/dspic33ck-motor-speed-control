@@ -1,6 +1,9 @@
 %% parameters list for the DC motor and controller
 % Author: Lokendra Samba
 % Matlab2018a
+%% load data
+% at the top of param.m
+run(fullfile(fileparts(mfilename('fullpath')), '..', 'controllers', 'fuzzy', 'fuzzy_init.m'));
 %% Parameters list
 Ts_base = 0.001;   % fixed step size
 T_sample = 0.01;   % sampel time
