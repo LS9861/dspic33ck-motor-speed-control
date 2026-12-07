@@ -34,11 +34,44 @@ Same profile, same metrics as the MPC study.
 > The PI follows the **ramped** reference (`RefRamp1`, +5 rpm/s), so its 0.74–0.89 s settling
 > is largely *the ramp it was given*. The fuzzy chain in this build takes **`n_ref` directly**
 > (the raw step), which is why it reaches the target in 0.26 s.
->
-> So the speed advantage is **partly real, partly the reference shaping**. What is genuinely
-> good: the fuzzy reaches the target that fast **without more than 1–2 % overshoot** on a raw
-> step. A like-for-like comparison needs either the ramp on both, or on neither — planned as
-> the next experiment (remove the ramp from the PI and re-measure).
+
+---
+
+## 1b. The reference-shaping experiment — PI with the ramp removed
+
+Three runs with `RefRamp1` bypassed, same profile, so both controllers now see the **same raw
+step** (`python/data/v1.2_noramp/`).
+
+![three-way](comparison_pi_fuzzy_ramp.png)
+
+| Controller | Reference | Overshoot 5 / 10 / 15 / 20 | Settling 5 / 10 / 15 / 20 |
+|---|---|---|---|
+| PI + ramp | ramped | 2.0 / 1.0 / 0.4 / 0.3 % | 0.74 / 0.89 / 0.89 / 0.80 s |
+| **PI, no ramp** | **raw step** | **185 / 114 / 46 / 14 %** | 0.79 / 0.80 / 0.57 / 0.36 s |
+| **Fuzzy** | **raw step** | **0.0 / 1.0 / 0.4 / 1.0 %** | 0.73 / 0.39 / 0.31 / 0.26 s |
+
+**The PI without the ramp is not usable.** On a 5 rpm step it flies to **14 rpm** — a 185 %
+overshoot — then takes 0.79 s to come back. The feedforward (0.55) plus the proportional kick
+(`Kp·e = 0.04 × 5 = 0.2`) together demand far more duty than the plant needs, and nothing stops
+the integrator from winding up while it happens.
+
+**The fuzzy handles the same step with 0 % overshoot in 0.73 s**, and on the upper steps it is
+both cleaner *and* 2–3× faster.
+
+### What this changes
+
+| Question | Answer |
+|---|---|
+| "Is the PI slow?" | No — it is *smooth*. The 0.74–0.89 s settling is the ramp it was told to follow |
+| "Is the fuzzy faster?" | Yes, and not because of a trick: on the same raw step the PI overshoots 185 % and the fuzzy 0 % |
+| "So is the fuzzy better?" | **On step tracking, yes.** The PI needs reference shaping to be safe; the fuzzy does not |
+| "Then why ship the PI?" | Simplicity, and because with the ramp it is *good enough* — 2 % overshoot, 0.8 s, four numbers |
+
+**Final verdict on the two:**
+- **best performance**: fuzzy (clean *and* fast on a raw step),
+- **best engineering effort/benefit**: PI + ramp (one fifth of the work, nearly the same result),
+- **the ramp is not a PI weakness — it is a plant protection measure.** Removing it did not make
+  the PI better; it exposed how much the ramp was doing.
 
 **Verdict: the fuzzy controller matches the PI on accuracy and beats it on settling, at the
 cost of a slightly rougher steady state and far more design effort.** The settling claim is
