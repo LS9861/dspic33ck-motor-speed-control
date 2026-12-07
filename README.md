@@ -50,13 +50,27 @@ Full evidence:
 and the tutorials [MPC explained](docs/guides/mpc/MPC_EXPLAINED.pdf) /
 [fuzzy blocks](docs/guides/fuzzy/FUZZY_BLOCKS.pdf).
 
+## Where this stands, and what is next
+
+Release notes: [`docs/releases/VERSION_2.pdf`](docs/releases/VERSION_2.pdf).
+
+**Open items, in priority order:**
+
+| # | Item | Type |
+|---|---|---|
+| 1 | Zero-reference gate missing in the **PI and MPC** models (fuzzy has it) | code |
+| 2 | **LED fault indicator** — blink the DTC code on RD10/RB11 (designed, not built) | code |
+| 3 | DTC codes verified only on the over-current path | bench test |
+| 4 | `e_n` / `err` telemetry channels unreliable after the debug remap | minor |
+| 5 | **Neural-network controller** — the fourth on the bench | optional |
+
 ## Documentation
 
 All documents are in [`docs/`](docs/README.md), organised by purpose.
 
 | Folder | Content |
 |---|---|
-| [`docs/releases/`](docs/releases) | release notes — [VERSION_1.pdf](docs/releases/VERSION_1.pdf) (v1.0: features, protocols, parameters, results) |
+| [`docs/releases/`](docs/releases) | release notes — [VERSION_1.pdf](docs/releases/VERSION_1.pdf) (v1.0: PI, protocols), [VERSION_2.pdf](docs/releases/VERSION_2.pdf) (**v2.0: three controllers, DTC, known issues**) |
 | [`docs/analysis/`](docs/analysis/README.md) | by controller — [`pi/`](docs/analysis/pi/) (plant ID, feedforward fix), [`mpc/`](docs/analysis/mpc/) (model + five rounds), [`fuzzy/`](docs/analysis/fuzzy/), [`comparisons/`](docs/analysis/comparisons/) (**the verdicts**) |
 | [`docs/guides/`](docs/guides/README.md) | by topic — [`setup/`](docs/guides/setup/) (plotter, pin plan), [`system-id/`](docs/guides/system-id/), [`pi/`](docs/guides/pi/), [`mpc/`](docs/guides/mpc/), [`fuzzy/`](docs/guides/fuzzy/) (design + **block reference**) |
 | [`docs/hardware/`](docs/hardware) | [wiring v1](docs/hardware/wiring_v1.png), command-link block diagram |

@@ -63,7 +63,30 @@ n_shaft ►(−)         │                          ├──► Mux[e;de] ─
 | **`FzFFg`** | Gain | **0.0166** | slope of the measured plant: `duty ≈ 0.0166·n_ref + 0.463` is the inverse of `n = 60.3·(duty − 0.475)` |
 | **`FzFFk`** | Constant | **0.463** | the intercept — the dead zone plus the offset of the fit |
 | **`FzSumFF`** | Sum `+++` | — | `u_sat = u_acc + FF` — the controller output **before** the duty clamp |
-| **`FzDutySat`** | Saturation | **0.1 … 0.9** | the actuator limit; feeds `ModeCtrl` input 6 |
+| **`FzDutySat`** | Saturation | **0.1 … 0.9** | the actuator limit |
+
+### Zero-reference gate (added after the "PWM active at standstill" finding)
+
+At `n_ref = 0` the chain above still outputs `0.463` (46 % duty), because the feedforward
+intercept is added unconditionally. The motor does not turn — 0.463 is just below the 0.475 dead
+zone — but the bridge stays switching, and telemetry looks broken.
+
+| Block | Type | Setting | Why |
+|---|---|---|---|
+| **`FzRefThr`** | Constant | **0.5** | the standstill threshold in rpm |
+| **`FzRefOn`** | Relational | `n_ref > 0.5` | enable |
+| **`FzGate`** | Switch | `u2 ~= 0` | duty when enabled, **0** when not |
+| **`FzZero`** | Constant | **0** | the gated output |
+| **`FzAccProd`** | Product | `**` | multiplies the accumulator feedback by the enable → **`u_acc` = 0** while stopped |
+
+**Why both a switch and a product:** the switch alone hides the output but leaves `u_acc` wound
+up. On the next Run the controller would start from `FF + u_acc` and kick. The product resets the
+integrator so every start begins at the feedforward alone.
+
+```
+stopped, switch only:      u_acc = 0.30 kept  →  Run  →  duty = FF + 0.30  (kick)
+stopped, switch + product: u_acc = 0.00 kept  →  Run  →  duty = FF          (clean)
+```
 
 ---
 

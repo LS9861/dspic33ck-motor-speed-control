@@ -21,6 +21,32 @@ Every release gets:
 
 ---
 
+## [v2.0] — 2026-12-07
+
+**Three controllers measured, telemetry complete, release notes written.** The bench is closed
+for now; the remaining items are listed in `docs/releases/VERSION_2.pdf`.
+
+### Added
+- **`docs/releases/VERSION_2.pdf`** — release notes: firmware table, the three-controller
+  result, 11-channel telemetry, DTC codes, the stop/start fix, and the known-issues list.
+- **Zero-reference gate** in the fuzzy model: duty forced to 0 below 0.5 rpm, accumulator reset
+  while gated (`FzRefThr`, `FzRefOn`, `FzGate`, `FzZero`, `FzAccProd`).
+- Reference-shaping experiment: PI without the ramp overshoots **185 %**, the fuzzy **0 %** on
+  the same raw step (`python/data/v1.2_noramp/`).
+
+### Changed
+- `FUZZY_BLOCKS` now documents the gate blocks and why the switch alone is not enough.
+
+### Known issues carried forward
+| # | Item |
+|---|---|
+| 1 | Zero-reference gate missing in PI and MPC models |
+| 2 | LED fault indicator not implemented (blink the DTC) |
+| 3 | `e_n` / `err` telemetry channels unreliable after the debug remap |
+| 4 | Neural-network controller not started |
+
+---
+
 ## [v1.4] — 2026-12-07
 
 **The fuzzy controller joined the bench.** 25 rules, two inputs, fuzzy-PI accumulator — it
