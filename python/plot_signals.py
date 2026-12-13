@@ -121,6 +121,16 @@ except AttributeError:
     KEY_SPACE = QtCore.Qt.Key_Space
     KEY_S = QtCore.Qt.Key_S
 
+try:
+    HORIZONTAL = QtCore.Qt.Orientation.Horizontal
+except AttributeError:
+    HORIZONTAL = QtCore.Qt.Horizontal
+
+
+def _exec_app(app):
+    fn = getattr(app, "exec", None) or getattr(app, "exec_", None)
+    fn()
+
 
 # --------------------------------------------------------------------------- #
 #  serial
@@ -504,7 +514,7 @@ class Monitor(QtWidgets.QMainWindow):
         self.combo_dir.currentIndexChanged.connect(self.cmd_changed)
         cmdbar.addWidget(self.combo_dir)
 
-        self.slider = QtWidgets.QSlider(QtCore.Qt.Horizontal)
+        self.slider = QtWidgets.QSlider(HORIZONTAL)
         self.slider.setRange(0, 100)
         self.slider.setValue(0)
         self.slider.setMinimumWidth(200)
@@ -1042,7 +1052,7 @@ def main():
     if hasattr(app, "exec"):
         app.exec()
     else:
-        app.exec_()
+        _exec_app(app)
 
 
 if __name__ == "__main__":
