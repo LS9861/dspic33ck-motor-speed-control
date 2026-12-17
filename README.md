@@ -14,7 +14,7 @@ machine and the same test profiles**:
 | Model-based feedforward (from measured plant) | **implemented** (v1.2) |
 | Explicit MPC (condensed QP, current constraint) | **implemented and measured** (v2.0–v2.4) |
 | Fuzzy (25 rules, 2 inputs, fuzzy-PI accumulator) | **implemented and measured** (v1.0) |
-| Small neural-network controller | not started |
+| Neural network (2-20-1 MLP, distilled from the fuzzy) | designed + simulated, not measured |
 
 Everything needed for a fair comparison is already in place: identical command/telemetry
 protocol, 10 ms control loop, 100 Hz logging, and an error channel streamed to the plotter.
@@ -62,7 +62,7 @@ Release notes: [`docs/releases/VERSION_2.pdf`](docs/releases/VERSION_2.pdf).
 | 2 | **LED fault indicator** — blink the DTC code on RD10/RB11 (designed, not built) | code |
 | 3 | DTC codes verified only on the over-current path | bench test |
 | 4 | `e_n` / `err` telemetry channels unreliable after the debug remap | minor |
-| 5 | **Neural-network controller** — the fourth on the bench | optional |
+| 5 | **Neural-network controller** — trained and simulated (docs/guides/nn/NN_APP.pdf); needs a model + bench runs | optional |
 
 ## Documentation
 
@@ -289,7 +289,7 @@ INA228 SDA -> GPIO0, SCL -> GPIO1, VCC -> 3.3 V
 - [ ] system identification from step-response data (first order + dead time)
 - [ ] model-based feedforward / gain scheduling for the dead zone
 - [ ] explicit MPC (short horizon) as an alternative to the PI
-- [ ] small neural network controller for comparison
+- [ ] small neural network controller for comparison (designed, simulated: docs/guides/nn/NN_APP.pdf)
 - [ ] MPU-6050 vibration monitoring on the same I2C bus
 - [ ] 300 ms command timeout and over-current protection
 

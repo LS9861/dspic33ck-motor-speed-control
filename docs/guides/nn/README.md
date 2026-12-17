@@ -1,0 +1,34 @@
+# nn — the neural-network controller
+
+| File | Content |
+|---|---|
+| `NN_APP.pdf` | step-by-step: dataset from the fuzzy teacher → `nftool` → weights → `nn_ctl.m` → model → bench |
+
+## In one line
+
+```
+(e, de) → 2-20-1 MLP → Δu → ×0.05 → accumulator → + feedforward → clamp → duty
+```
+
+The network replaces **only** `FuzzyCtl`. Everything around it is unchanged.
+
+## Files
+
+| File | Role |
+|---|---|
+| `../../../matlab/controllers/nn/nn_make_data.m` | samples the FIS universe → `inputs` (2×6561), `targets` (1×6561) |
+| `../../../matlab/controllers/nn/nn_train.m` | trains the 2-20-1 net, reports R/RMS/max error, writes `nn_ctl.m` and `nn_weights.mat` |
+| `../../../matlab/controllers/nn/nn_ctl.m` | the generated controller (weights inline) |
+| `../../../matlab/controllers/nn/nn_loop_sim.m` | closed-loop simulation on the identified plant |
+| `../../analysis/nn/sim_loop.png` | the simulation result |
+
+## Measured fit (20 hidden neurons)
+
+```
+R 0.9991   RMS 1.08e-3   max error 5.2e-3   (Δu range ±0.042)
+hand-written MLP vs toolbox: max difference 1e-15
+```
+
+## Status
+
+Designed and simulated — **not yet built into a model or measured on the bench**.

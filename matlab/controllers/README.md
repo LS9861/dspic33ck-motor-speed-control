@@ -39,6 +39,6 @@ a short script). The fuzzy FIS is the exception: the model refers to the workspa
 | PI | `pi/README.md` (gains in `param.m`) | ✅ `ctrl_12Vmotor_PI.slx` | ✅ |
 | MPC | `mpc/mpc_ctl.m` | ✅ `ctrl_12Vmotor_MPC.slx` | ✅ |
 | Fuzzy | `fuzzy/motor_fuzzy.fis` | ✅ `ctrl_12Vmotor_Fuzzy.slx` | ✅ v1.0 |
-| NN | — | ⬜ not started | — |
+| NN | nn/nn_ctl.m, nn/nn_train.m, nn/nn_make_data.m | ⬜ designed + simulated (not in a model yet) | — |
 
 Measured results: `docs/analysis/` (PI vs MPC, PI vs fuzzy). Guides: `docs/guides/`.
