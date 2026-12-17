@@ -33,8 +33,8 @@ Three controllers, built and measured on the same profile, same metrics:
 | Tuning effort | **4 parameters** | QP + matrices + trim | 25 rules + 3 bug fixes |
 
 \* the fuzzy takes the **raw** reference while the PI follows the +5 rpm/s ramp — the settling
-gap is therefore partly the reference shaping, not only the controller. A like-for-like run
-(ramp removed from the PI) is the next planned experiment.
+gap is partly the reference shaping, not only the controller. The like-for-like run was done:
+with the ramp removed the PI **overshoots 185 %** on 0→5 rpm, while the fuzzy stays at 0 %.
 
 **Why the PI still wins overall:** it is the simplest, the smoothest in steady state, and it
 never needed any of the three failure modes the fuzzy and MPC both hit. **Why the fuzzy is
@@ -47,8 +47,21 @@ setpoint. The valuable part was the measured plant model, not the clever control
 Full evidence:
 [PI vs MPC](docs/analysis/comparisons/DATA_COMPARISON_PI_vs_MPC.pdf) (13 pages, five rounds),
 [PI vs fuzzy](docs/analysis/comparisons/DATA_COMPARISON_PI_vs_FUZZY.pdf) (4 pages, three bugs),
+[final verdict](docs/analysis/comparisons/FINAL_VERDICT.pdf) (3 pages, all controllers),
 and the tutorials [MPC explained](docs/guides/mpc/MPC_EXPLAINED.pdf) /
 [fuzzy blocks](docs/guides/fuzzy/FUZZY_BLOCKS.pdf).
+
+### Visual summary
+
+![3 controllers, 1 motor, 1 bench](docs/analysis/comparisons/linkedin1.png)
+
+![The numbers](docs/analysis/comparisons/linkedin2.png)
+
+![Two lessons from the bench](docs/analysis/comparisons/linkedin3.png)
+
+Three slides made for sharing (also the source of the images above). The measured comparison
+plot with the raw PI is in
+[final_all_controllers.png](docs/analysis/comparisons/final_all_controllers.png).
 
 ## Where this stands, and what is next
 
