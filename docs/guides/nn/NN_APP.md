@@ -68,6 +68,44 @@ targets  1 x 6561   (Δu, the FIS output)
 
 ---
 
+## 1b. Why do we have data, and where does it come from?
+
+Training a network **always** needs data — a table of inputs and the outputs it should learn.
+We do not have to measure it on the bench, because we already own a controller that maps those
+inputs to the right answer: **the fuzzy FIS**.
+
+This is called *distillation*: the fuzzy controller is the teacher, the network is the student.
+
+```
+step 1   carve up the input space of the FIS:
+           e  = -5 : 0.125 : 5        -> 81 values
+           de = -20 : 0.5 : 20        -> 81 values
+           every combination (meshgrid) -> 81 x 81 = 6561 points
+
+step 2   ask the teacher at each point:
+           targets = evalfis([e de], motor_fuzzy.fis)
+
+step 3   the table is the dataset:
+           inputs   2 x 6561   row 1 = e, row 2 = de     (the network's input)
+           targets  1 x 6561   Δu from the FIS          (what it should output)
+```
+
+Saved to `matlab/data/nn_fuzzy_dataset.mat`; `nn_make_data.m` rebuilds it.
+
+| Question | Answer |
+|---|---|
+| **Why not measured bench data?** | The bench only covers the points a run happened to visit, with noise. The fuzzy teacher answers *every* point in the universe, cleanly, and in milliseconds |
+| **Is the data the plant?** | No. It is the **controller's** map (e, de) → Δu. The plant model is never learned |
+| **Why a grid?** | A grid means equal coverage everywhere, including the corners that are rarely visited — where the network would otherwise extrapolate badly |
+| **How many points?** | 6561 for a 2-D surface of 81 x 81 — dense enough for a 20-unit network |
+| **What does the app do with them?** | Splits 70/15/15 (train/validate/test) at random, trains, and reports R and MSE on each split |
+
+> You can also load your **own** data — e.g. thousands of (e, de) pairs recorded on the bench
+> with `plot_signals.py` and the Δu the firmware produced. Same matrix layout: inputs 2 x N,
+> targets 1 x N.
+
+---
+
 ## 2. Open the app
 
 ```matlab
@@ -204,6 +242,40 @@ To rebuild it from scratch: replace `FuzzyCtl` with a MATLAB Function block, pas
 `nn_ctl.m`, wire `FzMux` → block → `FzGainDU`.
 
 Built 2026-12-17: `ctrl_12Vmotor_NN_Ctrl.hex`, 69 139 bytes.
+
+### The app's own network — function or Simulink block?
+
+The app can export the trained network two ways. **They are the same network** (same weights,
+same 20 hidden units, same `mapminmax` scaling), just two formats:
+
+| Export | File | How to use |
+|---|---|---|
+| **Generate MATLAB Function** | `nn_ctl_app.m` (`myNeuralNetworkFunction`) | paste into a MATLAB Function block |
+| **Generate Simulink block** | `nn_net_block.slx` ("Function Fitting Neural Network") | copy the subsystem into a model |
+
+`nn_ctl.m` (the one in `ctrl_12Vmotor_NN_Ctrl`) is a **re-trained** network of the same shape:
+same data, same 2-20-1 layout, but trained with raw inputs (no `mapminmax`) — functionally the
+same, slightly better fit (R 0.9991 vs 0.9982).
+
+Both app exports work, and a variant model using the **app-generated Simulink block** is built:
+
+| Model | Network block | Hex | Size |
+|---|---|---|---|
+| `ctrl_12Vmotor_NN_Ctrl.slx` | `NNCtl` — MATLAB Function (`nn_ctl.m`) | `ctrl_12Vmotor_NN_Ctrl.hex` | 69 139 B |
+| `ctrl_12Vmotor_NN_App.slx` | `NNApp` — the app's "Function Fitting Neural Network" | `ctrl_12Vmotor_NN_App.hex` | 74 968 B |
+
+**One thing the app block needs:** it runs in `double`, while the rest of the dsPIC model is
+`single`. Without conversions the build stops with
+*"Input port 1 of NNApp/Layer 1/Delays 1/mux expects double, driven by single"*. Two
+`Data Type Conversion` blocks fix it:
+
+```
+FzMux ──► [NNInDouble: single→double] ──► NNApp ──► [NNOutSingle: double→single] ──► FzGainDU
+```
+
+The app's network is bigger (74.9 KB vs 69.1 KB) and evaluates the network as a block diagram
+(dot products, delays, `tansig`), while the MATLAB Function is a tight 40-line loop. **Prefer
+the function** for the dsPIC; keep the app block for checking that the two agree.
 
 ### Files, and where they live
 
