@@ -11,7 +11,7 @@
 | Profile | 0 → 5 → 10 → 15 → 20 → 0 rpm, 5 s per step, 27 s, **3 runs each** |
 | Metrics | overshoot vs target, settling to ±0.5 rpm, steady error (last 1.5 s), RMS vs reference |
 
-![comparison](final_all_controllers.png)
+![comparison](final_all_controllers.png){w=5.6}
 
 ## The numbers (mean of 3 runs)
 
@@ -21,7 +21,15 @@
 | **MPC v2.2** | 7.3 / 5.0 / 4.2 / 2.2 % | 1.04 / 0.97 / 1.25 / 0.96 | 6.58 | −0.12 … +0.001 |
 | **Fuzzy v1.0** | **0.0 / 1.0 / 0.4 / 1.0 %** | **0.73 / 0.39 / 0.31 / 0.26** | 6.40 | −0.07 … −0.04 |
 | PI without ramp | 185 / 114 / 46 / 14 % | 0.79 / 0.80 / 0.57 / 0.36 | 6.56 | same |
-| NN (2-20-1, simulated) | — | — | — | not measured on the bench |
+| NN (2-20-1, simulated) | — | — | — | tracks like the fuzzy (sim) |
+
+## The neural network — simulated only (not yet measured)
+
+A 2-20-1 MLP distilled from the fuzzy FIS on the 6 561-sample grid: **R 0.9991, RMS 1.08e-3, max error 5.2e-3** (Δu ±0.042), hand-written forward pass matches the toolbox to 1e-15. Built into `ctrl_12Vmotor_NN_Ctrl.slx` (and `ctrl_12Vmotor_NN_App.slx`, using the app's own Simulink block). On the identified plant it follows the fuzzy almost exactly — 4.62 / 9.70 / 14.70 / 19.70 rpm vs the fuzzy's 4.70 / 9.75 / 14.75 / 19.75:
+
+![NN vs fuzzy simulation](nn_sim_vs_fuzzy.png){w=4.9}
+
+**What it means:** the network is a faithful, compact copy of the fuzzy controller (81 weights, one `tanh` per hidden node). Waiting for a bench run to enter the table above.
 
 ## Who wins, and why
 
@@ -49,3 +57,7 @@
 | NN (from the fuzzy) | smaller (81 weights vs 25 rules) | **Fuzzy** | the NN is a blind copy; the fuzzy can be read and edited rule by rule |
 
 **Bottom line:** for this 12 V geared motor the **PI is the production controller** — most columns and the effort column. The **fuzzy is the performance champion** (transient), the **MPC the accuracy champion** (steady state, constraints), and the **ramp is the most important non-controller block in the project** — removing it turns the PI from a 2 % controller into a 185 % one.
+
+## Visual for sharing (draft for LinkedIn)
+
+![LinkedIn summary](linkedin_summary.png){w=5.2}
