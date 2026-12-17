@@ -3,6 +3,7 @@
 | File | Content |
 |---|---|
 | `NN_APP.pdf` | step-by-step: dataset from the fuzzy teacher → `nftool` → weights → `nn_ctl.m` → model → bench |
+| `NN_BLOCKS.pdf` | every block of the NN controller (input vector, clamps, NNCtl, ×0.05, accumulator, feedforward, gate), plus why a steady-state error remains and how to remove it |
 
 ## In one line
 
@@ -17,6 +18,7 @@ The network replaces **only** `FuzzyCtl`. Everything around it is unchanged.
 | File | Role |
 |---|---|
 | `../../../matlab/simulink/ctrl_12Vmotor_NN_Ctrl.slx` | the NN model (`NNCtl` replaced `FuzzyCtl`) |
+| `../../../matlab/simulink/ctrl_12Vmotor_NN_App.slx` | the same model with the app-generated Simulink network block (`NNApp`) |
 | `../../../matlab/controllers/nn/nn_make_data.m` | samples the FIS universe → `inputs` (2×6561), `targets` (1×6561) |
 | `../../../matlab/controllers/nn/nn_train.m` | trains the 2-20-1 net, reports R/RMS/max error, writes `nn_ctl.m` and `nn_weights.mat` |
 | `../../../matlab/controllers/nn/nn_ctl.m` | the controller used in the model (vector input, weights inline) |
