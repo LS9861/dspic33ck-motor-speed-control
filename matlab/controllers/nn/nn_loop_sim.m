@@ -14,7 +14,7 @@ for k = 1:N
     y(k) = x;
     e  = ref(k) - x;
     de = (e - e_prev) / Ts;
-    du = nn_ctl(e, de);
+    du = nn_ctl([e; de]);
     u_acc = min(0.45, max(-0.35, u_acc + 0.05 * du));
     u = min(0.9, max(0.1, u_acc + 0.0166 * ref(k) + 0.463));
     duty(k) = u; acc(k) = u_acc;

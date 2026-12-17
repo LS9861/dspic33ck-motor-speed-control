@@ -178,9 +178,9 @@ It:
 4. writes **`matlab/controllers/nn/nn_ctl.m`** with the weights inline:
 
 ```matlab
-function du = nn_ctl(e, de)
-e  = min(5,  max(-5,  e));
-de = min(20, max(-20, de));
+function du = nn_ctl(u)          % u = [e ; de] from the Mux
+e  = min(5,  max(-5,  u(1)));
+de = min(20, max(-20, u(2)));
 W1 = [...];  b1 = [...];        % 20 x 2, 20 x 1
 W2 = [...];  b2 = 0.1108;       % 1 x 20
 h  = tanh(W1 * [e; de] + b1);
@@ -191,14 +191,32 @@ end
 **Note the clamps** — they are the same as the fuzzy chain's `FzSatE` / `FzSatDE`. Without them
 the network would be asked about inputs it never saw.
 
-### Put it in the model
+### The model — already done
 
-1. Open `ctrl_12Vmotor_Fuzzy.slx` (or copy it to `ctrl_12Vmotor_NN.slx`).
-2. Inside `Subsystem1`, replace the **FuzzyCtl** block with a **MATLAB Function** block whose
-   content is `nn_ctl.m`. Same ports: input = `[e; de]` from `FzMux`, output = `du`.
-3. Leave everything else: `FzGainDU` 0.05, `FzAcc`, `FzAccDly`, `FzAccSat`, `FzFFg`,
-   `FzFFk`, `FzDutySat`, the gate and the accumulator reset.
-4. Build and flash as usual.
+`matlab/simulink/ctrl_12Vmotor_NN_Ctrl.slx` has the swap made: inside `Subsystem1`, the
+`FuzzyCtl` block is replaced by a **MATLAB Function** block named **`NNCtl`** containing
+`nn_ctl.m`. Same connection as before: `FzMux` → `NNCtl` → `FzGainDU`.
+
+Everything else is unchanged: `FzGainDU` 0.05, `FzAcc`, `FzAccDly`, `FzAccSat`, `FzFFg`,
+`FzFFk`, `FzDutySat`, the gate and the accumulator reset.
+
+To rebuild it from scratch: replace `FuzzyCtl` with a MATLAB Function block, paste
+`nn_ctl.m`, wire `FzMux` → block → `FzGainDU`.
+
+Built 2026-12-17: `ctrl_12Vmotor_NN_Ctrl.hex`, 69 139 bytes.
+
+### Files, and where they live
+
+The model folder `matlab/simulink/` keeps only models and the shared files. The app's
+outputs were moved next to the controller:
+
+| File | What it is |
+|---|---|
+| `matlab/simulink/ctrl_12Vmotor_NN_Ctrl.slx` | the NN model (`NNCtl` replaces `FuzzyCtl`) |
+| `matlab/controllers/nn/nn_ctl.m` | the controller used in the model — weights inline, 20 hidden |
+| `matlab/controllers/nn/nn_ctl_app.m` | what the app's "Generate MATLAB Function" produced (`myNeuralNetworkFunction`, uses `mapminmax`) — kept for reference, not used |
+| `matlab/controllers/nn/nn_app_script.m` | the script the app generated (`adv.m`) — rebuilds and retrains the network |
+| `matlab/controllers/nn/nn_net_block.slx` | the Simulink block diagram the app generated (was `fis.slx`) |
 
 ---
 

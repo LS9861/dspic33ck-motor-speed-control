@@ -1,11 +1,11 @@
-function du = nn_ctl(e, de)
+function du = nn_ctl(u)
 % Neural-network controller distilled from motor_fuzzy.fis.
 % 2-20-1 MLP, tanh hidden layer, linear output.
-% Weights written by nn_train.m - do not edit by hand.
+% Weights written by nn_train.m / nn_write_ctl.m - do not edit by hand.
 
 % clamp the inputs to the FIS universe (same as the fuzzy chain)
-e  = min(5,  max(-5,  e));
-de = min(20, max(-20, de));
+e  = min(5,  max(-5,  u(1)));
+de = min(20, max(-20, u(2)));
 
 % hidden layer
 W1 = [-0.47318674 0.37330549;0.025783341 0.075098183;-1.7859638 -0.041572986;-1.1549615 0.1426124;-1.136112 0.14092312;-0.61586077 0.078856894;-0.82231881 -0.19059332;0.18484295 -0.2682441;-0.064781291 -0.20825094;0.060704894 0.19303441;-0.032707081 -0.052075901;1.3195288 -0.091950719;-0.30160114 0.0890134;2.2834815 0.041726272;-0.63111591 0.025477417;0.28544872 -0.10652408;-0.28333859 0.12467139;-0.082104593 0.081523699;-0.13249379 -0.29740677;-1.130616 0.094350855];

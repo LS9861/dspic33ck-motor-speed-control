@@ -57,7 +57,7 @@ save(fullfile(here, '..', '..', 'data', 'nn_weights.mat'), 'W1', 'b1', 'W2', 'b2
 fprintf('saved matlab/data/nn_weights.mat\n');
 
 % ---- write nn_ctl.m with the weights ---------------------------------
-write_ctl(here, W1, b1, W2, b2, hidden);
+nn_write_ctl;
 end
 
 % ------------------------------------------------------------------------
