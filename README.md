@@ -63,6 +63,23 @@ Three slides made for sharing (also the source of the images above). The measure
 plot with the raw PI is in
 [final_all_controllers.png](docs/analysis/comparisons/final_all_controllers.png).
 
+## In pictures
+
+![The bench](docs/hardware/bench_photo.jpg)
+
+*The bench — dsPIC33CK Curiosity Nano, L298N driver, the JGA25-370 motor with its encoder on a
+test stand, breadboards, and the ESP32-C3 / INA228 current-voltage bridge.*
+
+![The Simulink model](docs/analysis/pi/matlab_model.png)
+
+*The Simulink top level — UART receivers (PC and ESP32), encoder reading, the controller,
+the `ModeCtrl` state machine, and the PWM / direction outputs.*
+
+![The live plotter](docs/hardware/live_plotter.png)
+
+*The live plotter at 100 Hz — reference and measured speed, duty, error, and the 12.0 V bus,
+captured while the controller follows a multi-step profile.*
+
 ## Where this stands, and what is next
 
 Release notes: [`docs/releases/VERSION_2.pdf`](docs/releases/VERSION_2.pdf).
