@@ -57,7 +57,3 @@ A 2-20-1 MLP distilled from the fuzzy FIS on the 6 561-sample grid: **R 0.9991, 
 | NN (from the fuzzy) | smaller (81 weights vs 25 rules) | **Fuzzy** | the NN is a blind copy; the fuzzy can be read and edited rule by rule |
 
 **Bottom line:** for this 12 V geared motor the **PI is the production controller** — most columns and the effort column. The **fuzzy is the performance champion** (transient), the **MPC the accuracy champion** (steady state, constraints), and the **ramp is the most important non-controller block in the project** — removing it turns the PI from a 2 % controller into a 185 % one.
-
-## Visual for sharing (draft for LinkedIn)
-
-![LinkedIn summary](linkedin_summary.png){w=5.2}

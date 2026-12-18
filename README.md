@@ -53,14 +53,13 @@ and the tutorials [MPC explained](docs/guides/mpc/MPC_EXPLAINED.pdf) /
 
 ### Visual summary
 
-![3 controllers, 1 motor, 1 bench](docs/analysis/comparisons/linkedin1.png)
+![3 controllers, 1 motor, 1 bench](docs/analysis/comparisons/visual1.png)
 
-![The numbers](docs/analysis/comparisons/linkedin2.png)
+![The numbers](docs/analysis/comparisons/visual2.png)
 
-![Two lessons from the bench](docs/analysis/comparisons/linkedin3.png)
+![Two lessons from the bench](docs/analysis/comparisons/visual3.png)
 
-Three slides made for sharing (also the source of the images above). The measured comparison
-plot with the raw PI is in
+The measured comparison plot with the raw PI is in
 [final_all_controllers.png](docs/analysis/comparisons/final_all_controllers.png).
 
 ## In pictures
