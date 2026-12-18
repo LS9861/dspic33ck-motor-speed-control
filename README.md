@@ -79,6 +79,12 @@ the `ModeCtrl` state machine, and the PWM / direction outputs.*
 *The live plotter at 100 Hz — reference and measured speed, duty, error, and the 12.0 V bus,
 captured while the controller follows a multi-step profile.*
 
+![The PWM at the driver input](docs/hardware/pwm_scope.png)
+
+*The PWM on the L298N **ENA** pin, caught with a scope (OpenHantek6022 / DSO-6022BL, 2 V/div,
+100 µs/div). CH2: a clean 20 kHz square wave — **19.92 kHz measured**, 4.36 Vpp. CH1 is unused
+(flat). It confirms the timer and the duty the firmware computes actually reach the driver.*
+
 ## Where this stands, and what is next
 
 Release notes: [`docs/releases/VERSION_2.pdf`](docs/releases/VERSION_2.pdf).
